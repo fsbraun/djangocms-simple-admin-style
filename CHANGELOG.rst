@@ -5,6 +5,10 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Keep split date/time inputs side by side in CMS modal iframes below 1024px,
+  wrapping as needed on small screens. Apply close-link button sizing to submit
+  rows outside forms while preserving read-only and delete-confirmation styles.
+
 * Develop the Django 6.2 series on ``main`` and test against Django's
   ``main`` branch. Keep only the Django 6.2 stylesheet and remove Django
   version checks.
