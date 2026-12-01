@@ -27,6 +27,10 @@ NOT_SERVER_RENDERED = {
     # Built by the admin's own JavaScript.
     ".selector": "SelectFilter2.js builds it from <select class='selectfilter'>",
     ".main.shifted": "nav sidebar toggle state, set by JS",
+    ".datetimeshortcuts": (
+        "DateTimeShortcuts.js builds the today/now links and the calendar and "
+        "clock icons; the admin renders only the bare date/time inputs"
+    ),
     # Injected by django CMS (toolbar, sideframe, modal, page tree).
     ".cms-admin": "django CMS admin wrapper",
     ".cms-pagetree-dropdown-menu": "django CMS page tree",
