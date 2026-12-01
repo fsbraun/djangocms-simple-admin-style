@@ -6,7 +6,9 @@ Version 6.2.0 (unreleased)
 ==========================
 
 * Detect legacy django CMS themes 3 and 4 from the source of ``base.html``
-  without rendering frontend tags that require page or toolbar state.
+  without rendering frontend tags that require page or toolbar state. Ignore
+  HTML and Django template comments, and restrict detection to Django template
+  backends; other backends can select a theme with ``CMS_LEGACY_STYLE``.
 
 * Develop the Django 6.2 series on ``main`` and test against Django's
   ``main`` branch. Keep only the Django 6.2 stylesheet and remove Django

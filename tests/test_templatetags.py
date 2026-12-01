@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
-from django.template import Context, Template
+from django.template import Context, Template, engines
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -176,7 +176,7 @@ class LegacyStyleActiveTests(SimpleTestCase):
         ):
             self.assertIs(_legacy_style_active(), False)
             self.assertIs(_legacy_style_active(), False)
-        lookup.assert_called_once_with("base.html")
+        lookup.assert_called_once_with("base.html", using="django")
         self.assertEqual(len(logs.records), 1)
 
     @override_settings(CMS_LEGACY_STYLE=True)
@@ -201,6 +201,36 @@ class LegacyStyleDetectionTests(SimpleTestCase):
     def test_theme_3_marker_is_also_legacy(self):
         with base_template("<html data-cms-theme='3'></html>"):
             self.assertIs(_legacy_style_active(self.request), True)
+
+    def test_django_template_comments_are_ignored(self):
+        for comment in (
+            '{# <html data-cms-theme="4"> #}',
+            '{% comment %}\n<html data-cms-theme="3">\n{% endcomment %}',
+            '{% comment "old theme" %}<html data-cms-theme="4">{% endcomment %}',
+            '{% comment %}{% %}<html data-cms-theme="4">{% endcomment %}',
+        ):
+            for active, expected in (("<html>", False), ('<html data-cms-theme="4">', True)):
+                with self.subTest(comment=comment, active=active), base_template(comment + active):
+                    clear_style_cache()
+                    self.assertIs(_legacy_style_active(), expected)
+
+    def test_verbatim_markers_are_not_template_comments(self):
+        html = '{% verbatim %}{# <html data-cms-theme="4"> #}{% endverbatim %}'
+        with base_template(html):
+            self.assertIs(_legacy_style_active(), True)
+
+    def test_non_django_backends_are_skipped(self):
+        alternate = types.SimpleNamespace(name="alternate")
+        with base_template(LEGACY_BASE):
+            django_backend = engines["django"]
+            with patch.object(admin_style_tags.engines, "all", return_value=[alternate, django_backend]):
+                self.assertIs(_legacy_style_active(), True)
+
+    def test_django_backend_alias_is_not_hardcoded(self):
+        templates = copy.deepcopy(settings.TEMPLATES)
+        templates[0]["NAME"] = "admin_templates"
+        with override_settings(TEMPLATES=templates), base_template(LEGACY_BASE):
+            self.assertIs(_legacy_style_active(), True)
 
     def test_marker_matching_follows_html_attribute_syntax(self):
         """Tag and attribute names are case-insensitive; "=" may be padded."""

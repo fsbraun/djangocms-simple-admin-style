@@ -3,7 +3,9 @@ from html.parser import HTMLParser
 
 from django import template
 from django.conf import settings
-from django.template import TemplateDoesNotExist
+from django.template import TemplateDoesNotExist, engines
+from django.template.backends.django import DjangoTemplates
+from django.template.base import DebugLexer, TokenType
 from django.template.loader import get_template, render_to_string
 from packaging.version import Version
 
@@ -25,6 +27,26 @@ class _ThemeParser(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag == "html" and any(name == "data-cms-theme" and value in ("3", "4") for name, value in attrs):
             self.legacy = True
+
+
+def _without_template_comments(source):
+    """Use Django's lexer so verbatim text and quoted tag arguments stay intact."""
+    parts = []
+    in_comment = False
+    for token in DebugLexer(source).tokenize():
+        if token.token_type == TokenType.BLOCK:
+            command = next(iter(token.contents.split()), "")
+            if in_comment:
+                if command == "endcomment":
+                    in_comment = False
+                continue
+            if command == "comment":
+                in_comment = True
+                continue
+        if not in_comment and token.token_type != TokenType.COMMENT:
+            start, end = token.position
+            parts.append(source[start:end])
+    return "".join(parts)
 
 
 @register.simple_tag
@@ -99,10 +121,20 @@ def _legacy_style_active(request=None):
     # Failures are cached too: retrying (and re-logging) on every admin request
     # would not make an unusable base.html any more usable.
     try:
-        base_template = get_template("base.html")
+        # Admin templates use DjangoTemplates. Do not let an earlier Jinja2 or
+        # custom backend select an unrelated base.html without a .source API.
+        for backend in engines.all():
+            if isinstance(backend, DjangoTemplates):
+                try:
+                    base_template = get_template("base.html", using=backend.name)
+                    break
+                except TemplateDoesNotExist:
+                    continue
+        else:
+            raise TemplateDoesNotExist("base.html")
         source = base_template.template.source
         parser = _ThemeParser()
-        parser.feed(source)
+        parser.feed(_without_template_comments(source))
         parser.close()
         _legacy_style_cache = parser.legacy
     except TemplateDoesNotExist:
