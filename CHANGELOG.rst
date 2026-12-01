@@ -5,6 +5,11 @@ Changelog
 Unreleased
 ==========
 
+* Detect legacy django CMS themes 3 and 4 from the source of ``base.html``
+  without rendering frontend tags. Ignore HTML and Django template comments,
+  restrict detection to Django template backends, and support explicit
+  ``CMS_LEGACY_STYLE`` selection for other backends.
+
 * fix: Remove the float from full-width form legends so Django 6.0 multiwidget
   fields, such as split date/time inputs, stay below their labels.
 

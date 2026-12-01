@@ -131,7 +131,21 @@ Legacy django CMS styling
 
 The package automatically uses the legacy visual language with django CMS
 versions earlier than 5.1, or when the project's ``base.html`` contains
-``<html data-cms-theme="4">``.
+``<html data-cms-theme="3">`` or ``<html data-cms-theme="4">``.
+
+Detection inspects the template source without rendering frontend tags. Only
+literal markers in ``base.html`` are detected; inherited or dynamically generated
+markers require ``CMS_LEGACY_STYLE``. HTML comments and Django template comments
+(``{# ... #}`` and ``{% comment %}...{% endcomment %}``) are ignored. Markers inside
+conditional template branches (``{% if %}``) are detected whether or not the branch
+renders, so set ``CMS_LEGACY_STYLE`` explicitly if ``base.html`` switches themes
+conditionally.
+
+Auto-detection searches only Django template backends, in their configured order;
+other backends such as Jinja2 require ``CMS_LEGACY_STYLE``. The template must
+compile successfully, but is never rendered. Missing templates
+select the current style quietly; inspection errors are logged once and use the
+current style. Detection results, including failures, are cached per process.
 
 Set ``CMS_LEGACY_STYLE`` to override detection:
 
