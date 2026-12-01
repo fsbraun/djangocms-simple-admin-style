@@ -585,6 +585,7 @@ p.datetime label {
    narrower screens without a breakpoint. Use the full row so a wrapping flex
    container does not shrink to its widest item and wrap the shortcuts early. */
 .form-row p.datetime {
+    box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
