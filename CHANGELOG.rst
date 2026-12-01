@@ -5,6 +5,11 @@ Changelog
 Unreleased
 ==========
 
+* Detect legacy django CMS themes 3 and 4 from the source of ``base.html``
+  without rendering frontend tags. Ignore HTML and Django template comments,
+  restrict detection to Django template backends, and support explicit
+  ``CMS_LEGACY_STYLE`` selection for other backends.
+
 * Keep only the Django 6.1 stylesheet and remove Django version checks.
 
 * Adopt ``x.y.z`` versioning: ``x.y`` matches Django's major and minor version
