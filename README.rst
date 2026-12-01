@@ -138,11 +138,14 @@ versions earlier than 5.1, or when the project's ``base.html`` contains
 
 Detection inspects the template source without rendering frontend tags. Only
 literal markers in ``base.html`` are detected; inherited or dynamically generated
-markers require ``CMS_LEGACY_STYLE``. Avoid leaving legacy markers in comments,
-as these are also detected. The same applies to markers inside conditional
-template branches (``{% if %}``): every branch is matched, whether or not it
+markers require ``CMS_LEGACY_STYLE``. HTML comments are ignored. Markers inside
+conditional template branches (``{% if %}``) are detected whether or not the branch
 renders, so set ``CMS_LEGACY_STYLE`` explicitly if ``base.html`` switches themes
 conditionally.
+
+The template must compile successfully, but is never rendered. Missing templates
+select the current style quietly; inspection errors are logged once and use the
+current style. Detection results, including failures, are cached per process.
 
 Set ``CMS_LEGACY_STYLE`` to override detection:
 

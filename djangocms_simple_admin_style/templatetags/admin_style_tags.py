@@ -1,5 +1,5 @@
 import logging
-import re
+from html.parser import HTMLParser
 
 from django import template
 from django.conf import settings
@@ -16,8 +16,15 @@ register = template.Library()
 
 logger = logging.getLogger(__name__)
 
-# HTML attribute names are case-insensitive and allow whitespace around "=".
-LEGACY_MARKER = re.compile(r'<html[^>]*\bdata-cms-theme\s*=\s*["\'][34]["\']', re.IGNORECASE)
+
+class _ThemeParser(HTMLParser):
+    """Inspect literal HTML attributes without executing template tags."""
+
+    legacy = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "html" and any(name == "data-cms-theme" and value in ("3", "4") for name, value in attrs):
+            self.legacy = True
 
 
 @register.simple_tag
@@ -94,7 +101,10 @@ def _legacy_style_active(request=None):
     try:
         base_template = get_template("base.html")
         source = base_template.template.source
-        _legacy_style_cache = bool(LEGACY_MARKER.search(source))
+        parser = _ThemeParser()
+        parser.feed(source)
+        parser.close()
+        _legacy_style_cache = parser.legacy
     except TemplateDoesNotExist:
         # Projects without a base.html are perfectly normal.
         _legacy_style_cache = False

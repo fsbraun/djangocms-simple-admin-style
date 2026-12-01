@@ -204,10 +204,29 @@ class LegacyStyleDetectionTests(SimpleTestCase):
 
     def test_marker_matching_follows_html_attribute_syntax(self):
         """Tag and attribute names are case-insensitive; "=" may be padded."""
-        for html in ('<HTML DATA-CMS-THEME="4">', '<html lang="en" data-cms-theme = "3">'):
+        for html in (
+            '<HTML DATA-CMS-THEME="4">',
+            '<html lang="en" data-cms-theme = "3">',
+            "<html data-cms-theme = 4>",
+            '<html title="a > b" data-cms-theme="4">',
+        ):
             with self.subTest(html=html), base_template(html):
                 clear_style_cache()
                 self.assertIs(_legacy_style_active(self.request), True)
+
+    def test_marker_like_text_is_not_a_theme_attribute(self):
+        for html in (
+            "<html title=\"data-cms-theme='4'\">",
+            '<html other-data-cms-theme="4">',
+            '<!-- <html data-cms-theme="4"> --><html>',
+            "<script>const example = '<html data-cms-theme=\"4\">';</script><html>",
+            '<html data-cms-theme="5">',
+            '<html data-cms-theme="34">',
+            '<html data-cms-theme="{{ theme }}">',
+        ):
+            with self.subTest(html=html), base_template(html):
+                clear_style_cache()
+                self.assertIs(_legacy_style_active(), False)
 
     def test_without_the_marker_the_current_style_wins(self):
         with base_template(CURRENT_BASE):
