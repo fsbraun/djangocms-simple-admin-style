@@ -5,6 +5,10 @@ Changelog
 unreleased
 ==========
 
+* Keep split date/time inputs side by side in CMS modal iframes, wrapping
+  on narrow screens and including paragraph padding in their width. Extend
+  close-link button sizing to submit rows outside forms.
+
 * Detect legacy django CMS themes 3 and 4 from the source of ``base.html``
   without rendering frontend tags. Ignore HTML and Django template comments,
   restrict detection to Django template backends, and support explicit

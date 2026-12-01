@@ -410,6 +410,7 @@ a.button,
 .delete-confirmation form input[type="submit"],
 .delete-confirmation form .deletelink,
 .delete-confirmation form .closelink,
+.submit-row a.closelink,
 .delete-confirmation form .cancel-link,
 form .submit-row input[type="submit"],
 form .submit-row .deletelink,
@@ -529,6 +530,27 @@ input[type=text], input[type=password], input[type=email], input[type=url], inpu
     margin-bottom: 0;
     padding-top: 0;
     padding-bottom: 0;
+}
+
+/* Keep the date and time pickers side by side in CMS modal iframes too.
+   Their viewport can be below 1024px even on desktop; flex-wrap handles
+   narrower screens without a breakpoint. Use the full row so a wrapping flex
+   container does not shrink to its widest item and wrap the shortcuts early. */
+.form-row p.datetime {
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.form-row p.datetime br {
+    display: none;
+}
+
+.form-row p.datetime .datetimeshortcuts:first-of-type {
+    margin-inline-end: 1.25em;
 }
 
 #changelist-search input[type="text"] {
