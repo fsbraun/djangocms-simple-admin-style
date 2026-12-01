@@ -5,6 +5,10 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Keep split date/time inputs side by side in CMS modal iframes below 1024px,
+  wrapping as needed on small screens. Apply close-link button sizing to submit
+  rows outside forms while preserving read-only and delete-confirmation styles.
+
 * Detect legacy django CMS themes 3 and 4 from the source of ``base.html``
   without rendering frontend tags that require page or toolbar state. Ignore
   HTML and Django template comments, and restrict detection to Django template
