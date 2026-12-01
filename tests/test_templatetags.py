@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
-from django.template import Context, Template
+from django.template import Context, Template, engines
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -57,33 +57,6 @@ def fake_cms(version):
             del sys.modules["cms"]
         else:
             sys.modules["cms"] = original
-
-
-@contextmanager
-def fake_sekizai():
-    """Provide the sekizai processor and CMS toolbar used by style detection.
-
-    sekizai comes with django CMS, which the test environment deliberately does
-    not install; without this stub the detection bails out at the import and
-    never reaches the base.html render the tests below are about.
-    """
-    package = types.ModuleType("sekizai")
-    processors = types.ModuleType("sekizai.context_processors")
-    processors.sekizai = lambda request: {}
-    package.context_processors = processors
-    toolbar = types.ModuleType("cms.toolbar.toolbar")
-    toolbar.CMSToolbar = lambda request: types.SimpleNamespace(request=request)
-    names = ("sekizai", "sekizai.context_processors", "cms.toolbar.toolbar")
-    originals = {name: sys.modules.get(name) for name in names}
-    sys.modules.update(zip(names, (package, processors, toolbar)))
-    try:
-        yield
-    finally:
-        for name, module in originals.items():
-            if module is None:
-                del sys.modules[name]
-            else:
-                sys.modules[name] = module
 
 
 @contextmanager
@@ -138,6 +111,12 @@ class AdminThemeClassTests(SimpleTestCase):
         with fake_cms("5.1.0"):
             self.assertEqual(admin_theme_class(Context({})), "djangocms-simple-admin-style")
 
+    def test_literal_legacy_markers_select_the_legacy_theme_without_a_request(self):
+        for theme in ("3", "4"):
+            with self.subTest(theme=theme), fake_cms("5.1.0"), base_template(f'<html data-cms-theme="{theme}">'):
+                clear_style_cache()
+                self.assertEqual(admin_theme_class(Context({})), "djangocms-simple-admin-style cms-4")
+
 
 class LegacyStyleActiveTests(SimpleTestCase):
     def setUp(self):
@@ -149,21 +128,19 @@ class LegacyStyleActiveTests(SimpleTestCase):
     def test_setting_takes_precedence(self):
         self.assertIs(_legacy_style_active(), True)
 
-    def test_without_a_request_nothing_is_detected(self):
-        """No request, nothing to render against: not legacy, and not cached."""
-        with fake_sekizai(), base_template(LEGACY_BASE):
-            self.assertIs(_legacy_style_active(), False)
-            self.assertIs(_legacy_style_active(self.request), True)
+    def test_detection_does_not_need_a_request(self):
+        with base_template(LEGACY_BASE):
+            self.assertIs(_legacy_style_active(), True)
 
     @override_settings(CMS_LEGACY_STYLE=True)
     def test_the_setting_wins_over_the_base_template(self):
         """The setting is documented to skip auto-detection, not to seed it."""
-        with fake_sekizai(), base_template(CURRENT_BASE):
+        with base_template(CURRENT_BASE):
             self.assertIs(_legacy_style_active(self.request), True)
 
     @override_settings(CMS_LEGACY_STYLE=False)
     def test_the_setting_can_override_a_legacy_base_template(self):
-        with fake_sekizai(), base_template(LEGACY_BASE):
+        with base_template(LEGACY_BASE):
             self.assertIs(_legacy_style_active(self.request), False)
 
     @override_settings(CMS_LEGACY_STYLE=True)
@@ -174,30 +151,33 @@ class LegacyStyleActiveTests(SimpleTestCase):
         self.assertIs(_legacy_style_active(self.request), True)
         self.assertIs(_legacy_style_active(self.request), True)
 
-    def test_the_render_gets_a_prepared_copy_of_the_request(self):
-        """The live request is mid-render in the admin, so it must come out
-        untouched -- while the copy carries what a CMS base.html reads:
-        `{% page_attribute %}` reads request.current_page in Python, where a
-        missing attribute is a hard AttributeError."""
-        self.request.toolbar = object()
-        captured = {}
-
-        def capture(template_name, context):
-            captured["request"] = context["request"]
-            return ""
-
-        with fake_sekizai(), patch.object(admin_style_tags, "render_to_string", capture):
-            _legacy_style_active(self.request)
-
-        self.assertIsNot(captured["request"], self.request)
-        self.assertIsNone(captured["request"].current_page)
-        self.assertIs(captured["request"].toolbar.request, captured["request"])
-        self.assertFalse(hasattr(self.request, "current_page"))
-        self.assertIsNotNone(self.request.toolbar)
+    def test_base_template_is_not_rendered(self):
+        """Regression for #41: detection must not execute frontend tags."""
+        html = '<html data-cms-theme="4">{% url "missing-url-name" %}</html>'
+        with base_template(html):
+            self.assertIs(_legacy_style_active(self.request), True)
 
     def test_missing_base_template_is_not_an_error(self):
-        """No base.html and no sekizai: the tag must fall back, not raise."""
+        """No base.html: the tag must fall back, not raise."""
         self.assertIs(_legacy_style_active(self.request), False)
+
+    def test_missing_base_template_is_not_logged(self):
+        with self.assertNoLogs("djangocms_simple_admin_style", "WARNING"):
+            self.assertIs(_legacy_style_active(self.request), False)
+
+    def test_invalid_base_template_is_not_an_error(self):
+        with base_template("{% no_such_tag %}"), self.assertLogs("djangocms_simple_admin_style", "WARNING"):
+            self.assertIs(_legacy_style_active(self.request), False)
+
+    def test_failed_source_lookup_is_cached_and_logged_once(self):
+        with (
+            patch.object(admin_style_tags, "get_template", side_effect=RuntimeError("loader unavailable")) as lookup,
+            self.assertLogs("djangocms_simple_admin_style", "WARNING") as logs,
+        ):
+            self.assertIs(_legacy_style_active(), False)
+            self.assertIs(_legacy_style_active(), False)
+        lookup.assert_called_once_with("base.html", using="django")
+        self.assertEqual(len(logs.records), 1)
 
     @override_settings(CMS_LEGACY_STYLE=True)
     def test_result_is_cached(self):
@@ -208,52 +188,78 @@ class LegacyStyleActiveTests(SimpleTestCase):
             self.assertIs(_legacy_style_active(), True)
 
 
-class LegacyStyleDetectionRenderTests(SimpleTestCase):
-    """End-to-end detection against a base.html that needs a valid host.
-
-    The django CMS frontend base templates render ``request.build_absolute_uri``
-    for the canonical link, which calls ``get_host()``. Rendering against the
-    admin request means that host is the real one and passes ALLOWED_HOSTS --
-    a synthetic request used to raise DisallowedHost with DEBUG off and report
-    "not legacy" for every project on the legacy style.
-    """
-
+class LegacyStyleDetectionTests(SimpleTestCase):
     def setUp(self):
         clear_style_cache()
         self.addCleanup(clear_style_cache)
         self.request = RequestFactory(SERVER_NAME="beta-vm.de").get("/admin/")
 
-    @override_settings(ALLOWED_HOSTS=[".beta-vm.de"])
     def test_legacy_marker_is_found(self):
-        with fake_sekizai(), base_template(LEGACY_BASE):
+        with base_template(LEGACY_BASE):
             self.assertIs(_legacy_style_active(self.request), True)
 
-    @override_settings(ALLOWED_HOSTS=[".beta-vm.de"])
+    def test_theme_3_marker_is_also_legacy(self):
+        with base_template("<html data-cms-theme='3'></html>"):
+            self.assertIs(_legacy_style_active(self.request), True)
+
+    def test_django_template_comments_are_ignored(self):
+        for comment in (
+            '{# <html data-cms-theme="4"> #}',
+            '{% comment %}\n<html data-cms-theme="3">\n{% endcomment %}',
+            '{% comment "old theme" %}<html data-cms-theme="4">{% endcomment %}',
+            '{% comment %}{% %}<html data-cms-theme="4">{% endcomment %}',
+        ):
+            for active, expected in (("<html>", False), ('<html data-cms-theme="4">', True)):
+                with self.subTest(comment=comment, active=active), base_template(comment + active):
+                    clear_style_cache()
+                    self.assertIs(_legacy_style_active(), expected)
+
+    def test_verbatim_markers_are_not_template_comments(self):
+        html = '{% verbatim %}{# <html data-cms-theme="4"> #}{% endverbatim %}'
+        with base_template(html):
+            self.assertIs(_legacy_style_active(), True)
+
+    def test_non_django_backends_are_skipped(self):
+        alternate = types.SimpleNamespace(name="alternate")
+        with base_template(LEGACY_BASE):
+            django_backend = engines["django"]
+            with patch.object(admin_style_tags.engines, "all", return_value=[alternate, django_backend]):
+                self.assertIs(_legacy_style_active(), True)
+
+    def test_django_backend_alias_is_not_hardcoded(self):
+        templates = copy.deepcopy(settings.TEMPLATES)
+        templates[0]["NAME"] = "admin_templates"
+        with override_settings(TEMPLATES=templates), base_template(LEGACY_BASE):
+            self.assertIs(_legacy_style_active(), True)
+
+    def test_marker_matching_follows_html_attribute_syntax(self):
+        """Tag and attribute names are case-insensitive; "=" may be padded."""
+        for html in (
+            '<HTML DATA-CMS-THEME="4">',
+            '<html lang="en" data-cms-theme = "3">',
+            "<html data-cms-theme = 4>",
+            '<html title="a > b" data-cms-theme="4">',
+        ):
+            with self.subTest(html=html), base_template(html):
+                clear_style_cache()
+                self.assertIs(_legacy_style_active(self.request), True)
+
+    def test_marker_like_text_is_not_a_theme_attribute(self):
+        for html in (
+            "<html title=\"data-cms-theme='4'\">",
+            '<html other-data-cms-theme="4">',
+            '<!-- <html data-cms-theme="4"> --><html>',
+            "<script>const example = '<html data-cms-theme=\"4\">';</script><html>",
+            '<html data-cms-theme="5">',
+            '<html data-cms-theme="34">',
+            '<html data-cms-theme="{{ theme }}">',
+        ):
+            with self.subTest(html=html), base_template(html):
+                clear_style_cache()
+                self.assertIs(_legacy_style_active(), False)
+
     def test_without_the_marker_the_current_style_wins(self):
-        with fake_sekizai(), base_template(CURRENT_BASE):
-            self.assertIs(_legacy_style_active(self.request), False)
-
-    @override_settings(ALLOWED_HOSTS=[".beta-vm.de"])
-    def test_a_failed_render_is_not_retried(self):
-        """Regression: failures went uncached, so an unrenderable base.html was
-        re-rendered -- and a traceback re-logged -- on every admin request."""
-        with (
-            fake_sekizai(),
-            base_template("{% load i18n %}{% no_such_tag %}"),
-            self.assertLogs("djangocms_simple_admin_style", "WARNING") as logs,
-        ):
-            self.assertIs(_legacy_style_active(self.request), False)
-            self.assertIs(_legacy_style_active(self.request), False)
-        self.assertEqual(len(logs.records), 1)
-
-    @override_settings(ALLOWED_HOSTS=[".beta-vm.de"])
-    def test_a_base_template_we_cannot_render_is_not_fatal(self):
-        """A tag needing state we cannot fake must degrade, not 500 the admin."""
-        with (
-            fake_sekizai(),
-            base_template("{% load i18n %}{% no_such_tag %}"),
-            self.assertLogs("djangocms_simple_admin_style", "WARNING"),
-        ):
+        with base_template(CURRENT_BASE):
             self.assertIs(_legacy_style_active(self.request), False)
 
 
