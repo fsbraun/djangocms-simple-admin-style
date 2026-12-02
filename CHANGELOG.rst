@@ -5,6 +5,13 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Keep the theme's colour palette on pages that also load django CMS's
+  ``cms.admin.css`` (plugin forms with filer fields, the advanced page
+  settings, some admin pages). Its palette used to win there, so the dark
+  mode background was ``#2A2C2E`` on those pages and black everywhere else.
+  The palette is now declared on ``:root:root:root``; project styles that
+  override ``--dca-*`` variables on a plain ``:root`` need the same selector.
+
 * Reserve room for the "+" and arrow icons of the object-tools "Add" and
   "View on site" buttons, which used to sit on top of the label. In
   right-to-left languages the icon moves to the inline end as well.

@@ -169,6 +169,16 @@ directly after this package's stylesheet, so your rules win at equal
 specificity. A project that has its own ``admin/base.html`` can fill the
 ``admin_style_extra`` block instead.
 
+The colour palette (the ``--dca-*`` variables) is declared on
+``:root:root:root``, so that django CMS's own ``cms.admin.css`` cannot replace
+it on the pages that load it. Use the same selector to change the palette::
+
+    <style>
+      :root:root:root {
+        --dca-dark: #5b2a86;
+      }
+    </style>
+
 Colours are CSS custom properties. Override the palette (``--dca-primary``,
 ``--dca-secondary``, ``--dca-dark``, ``--dca-light``, ...) to recolour the
 theme, and use the semantic aliases in your own rules: ``--dca-bg``,
