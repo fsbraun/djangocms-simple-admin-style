@@ -10,9 +10,9 @@ unreleased
   right-to-left languages the icon moves to the inline end as well.
 
 * In the django CMS 4 compatibility style, base ``--dca-secondary`` on
-  ``--dca-gray-lightest`` instead of ``--dca-gray-lighter``. The header,
-  changelist filter, selected rows, and message backgrounds were a
-  conspicuously light grey in dark mode.
+  ``--dca-gray-lightest`` instead of ``--dca-gray-lighter`` in dark mode. The
+  changelist filter, selected rows, and button hover backgrounds were a
+  conspicuously light grey there. Light mode is unchanged.
 
 * Keep split date/time inputs side by side in CMS modal iframes, wrapping
   on narrow screens and including paragraph padding in their width. Extend
