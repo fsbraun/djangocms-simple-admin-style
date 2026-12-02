@@ -105,7 +105,7 @@
     --dca-light: color-mix(in srgb, var(--dca-dark), var(--dca-white) 55%);
     --dca-black: light-dark(#000, #FFF);
     --dca-primary: light-dark(var(--dca-dark), color-mix(in srgb, var(--dca-dark), black 20%));
-    --dca-secondary: var(--dca-gray-lighter);
+    --dca-secondary: var(--dca-gray-lightest);
     --dca-action-bg: var(--dca-primary);
     --dca-action-text: var(--dca-white);
     --dca-border-radius: 5px;

@@ -5,6 +5,11 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* In the django CMS 4 compatibility style, base ``--dca-secondary`` on
+  ``--dca-gray-lightest`` instead of ``--dca-gray-lighter``. The header,
+  changelist filter, selected rows, and message backgrounds were a
+  conspicuously light grey in dark mode.
+
 * Keep split date/time inputs side by side in CMS modal iframes below 1024px,
   wrapping as needed on small screens. Apply close-link button sizing to submit
   rows outside forms while preserving read-only and delete-confirmation styles.
