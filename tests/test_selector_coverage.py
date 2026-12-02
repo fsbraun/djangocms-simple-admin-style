@@ -48,6 +48,9 @@ NOT_SERVER_RENDERED = {
     # Set by a host project's <html>, or by the admin's theme toggle JS.
     "data-cms-theme": "set on <html> by the host project",
     "data-theme": "set by the admin colour theme toggle",
+    # Server-rendered, but only for right-to-left languages; the sample pages
+    # are rendered in English.
+    '[dir="rtl"]': "set on <html> for right-to-left languages",
 }
 
 # Existing obsolete rules, kept visible until their rendering is corrected.

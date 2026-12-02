@@ -87,7 +87,7 @@
     --dca-light: color-mix(in srgb, var(--dca-dark), var(--dca-white) 55%);
     --dca-black: light-dark(#000, #FFF);
     --dca-primary: light-dark(var(--dca-dark), color-mix(in srgb, var(--dca-dark), black 20%));
-    --dca-secondary: var(--dca-gray-lighter);
+    --dca-secondary: var(--dca-gray-lightest);
     --dca-action-bg: var(--dca-primary);
     --dca-action-text: var(--dca-white);
     --dca-border-radius: 5px;
@@ -279,6 +279,15 @@ a.jstree-anchor {
             text-transform: uppercase;
         }
         padding: 3px 12px;
+        /* The padding above would leave no room for Django's "+" and arrow
+           icons; restore the space Django reserves for them. Django pins the
+           icon to the physical right, so move it to the inline end in RTL. */
+        &.addlink, &.viewsitelink {
+            padding-inline-end: 26px;
+            [dir="rtl"] & {
+                background-position: left 7px center;
+            }
+        }
     }
 }
 
