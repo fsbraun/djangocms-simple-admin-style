@@ -854,6 +854,13 @@ nav .module {
 
 /* Filer styles */
 
+/* django-filer puts a shadow around the content area of its directory
+   listing; the theme's admin has none. The body class raises the specificity
+   above filer's own `.filebrowser #container #content` rule. */
+.djangocms-simple-admin-style.filebrowser #container #content {
+    box-shadow: none;
+}
+
 .insertlinkButton {
     width: 16px;
     height: 16px;

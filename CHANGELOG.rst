@@ -5,6 +5,9 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Drop the box shadow django-filer adds around the content area of its
+  directory listing.
+
 * Keep the theme's colour palette on pages that also load django CMS's
   ``cms.admin.css`` (plugin forms with filer fields, the advanced page
   settings, some admin pages). Its palette used to win there, so the dark
