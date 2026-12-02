@@ -305,6 +305,15 @@ a.jstree-anchor {
             text-transform: uppercase;
         }
         padding: 3px 12px;
+        /* The padding above would leave no room for Django's "+" and arrow
+           icons; restore the space Django reserves for them. Django pins the
+           icon to the physical right, so move it to the inline end in RTL. */
+        &.addlink, &.viewsitelink {
+            padding-inline-end: 26px;
+            [dir="rtl"] & {
+                background-position: left 7px center;
+            }
+        }
     }
 }
 

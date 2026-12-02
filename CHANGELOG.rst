@@ -5,6 +5,10 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Reserve room for the "+" and arrow icons of the object-tools "Add" and
+  "View on site" buttons, which used to sit on top of the label. In
+  right-to-left languages the icon moves to the inline end as well.
+
 * In the django CMS 4 compatibility style, base ``--dca-secondary`` on
   ``--dca-gray-lightest`` instead of ``--dca-gray-lighter``. The header,
   changelist filter, selected rows, and message backgrounds were a
