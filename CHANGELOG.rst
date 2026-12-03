@@ -2,8 +2,8 @@
 Changelog
 =========
 
-Unreleased
-==========
+6.1.1 (2026-12-03)
+==================
 
 * Drop the box shadow django-filer adds around the content area of its
   directory listing.
