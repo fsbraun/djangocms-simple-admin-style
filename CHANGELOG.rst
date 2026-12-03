@@ -5,6 +5,25 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Drop the box shadow django-filer adds around the content area of its
+  directory listing.
+
+* Keep the theme's colour palette on pages that also load django CMS's
+  ``cms.admin.css`` (plugin forms with filer fields, the advanced page
+  settings, some admin pages). Its palette used to win there, so the dark
+  mode background was ``#2A2C2E`` on those pages and black everywhere else.
+  The palette is now declared on ``:root:root:root``; project styles that
+  override ``--dca-*`` variables on a plain ``:root`` need the same selector.
+
+* Reserve room for the "+" and arrow icons of the object-tools "Add" and
+  "View on site" buttons, which used to sit on top of the label. In
+  right-to-left languages the icon moves to the inline end as well.
+
+* In the django CMS 4 compatibility style, base ``--dca-secondary`` on
+  ``--dca-gray-lightest`` instead of ``--dca-gray-lighter`` in dark mode. The
+  changelist filter, selected rows, and button hover backgrounds were a
+  conspicuously light grey there. Light mode is unchanged.
+
 * Keep split date/time inputs side by side in CMS modal iframes below 1024px,
   wrapping as needed on small screens. Apply close-link button sizing to submit
   rows outside forms while preserving read-only and delete-confirmation styles.

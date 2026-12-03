@@ -44,10 +44,14 @@ NOT_SERVER_RENDERED = {
     "#page_form_lang_tabs": "django CMS page form",
     ".parler-language-tabs": "django-parler",
     ".select2-container": "django-select2 / django-autocomplete-light",
+    ".filebrowser": "body class of django-filer's directory listing",
     ".accent": "object-tools variant added by django CMS",
     # Set by a host project's <html>, or by the admin's theme toggle JS.
     "data-cms-theme": "set on <html> by the host project",
     "data-theme": "set by the admin colour theme toggle",
+    # Server-rendered, but only for right-to-left languages; the sample pages
+    # are rendered in English.
+    '[dir="rtl"]': "set on <html> for right-to-left languages",
 }
 
 # Existing obsolete rules, kept visible until their rendering is corrected.
