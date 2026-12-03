@@ -61,8 +61,17 @@
     --object-tools-hover-bg: var(--button-hover-bg);
 }
 
+/* The palette is declared at a raised specificity: django CMS's cms.admin.css
+   (loaded by some admin pages and plugin forms only) sets the same variables
+   on :root[data-theme=...] and :root:not([data-theme]), and would otherwise
+   replace this palette on just those pages.
+   color-scheme stays on a plain :root so the [data-theme] rules below, which
+   implement the admin's theme toggle, can still override it. */
 :root {
     color-scheme: dark light;
+}
+
+:root:root:root {
     --dca-dark: #2d4c4d;
     --dca-light: #defcb9;
     --dca-white: light-dark(#FFF, #000);
@@ -84,12 +93,14 @@
     --dca-default-spacing: 2px;
 }
 
-:root[data-cms-theme="4"], body.cms-4 {
+:root:root:root[data-cms-theme="4"], body.cms-4 {
     --dca-dark: #00bbff;
     --dca-light: color-mix(in srgb, var(--dca-dark), var(--dca-white) 55%);
     --dca-black: light-dark(#000, #FFF);
     --dca-primary: light-dark(var(--dca-dark), color-mix(in srgb, var(--dca-dark), black 20%));
-    --dca-secondary: var(--dca-gray-lighter);
+    /* Dark mode only: --dca-gray-lighter is too light a grey there, while in
+       light mode the lightest grey is barely distinguishable from white. */
+    --dca-secondary: light-dark(var(--dca-gray-lighter), var(--dca-gray-lightest));
     --dca-action-bg: var(--dca-primary);
     --dca-action-text: var(--dca-white);
     --dca-border-radius: 5px;
@@ -287,6 +298,15 @@ a.jstree-anchor {
             text-transform: uppercase;
         }
         padding: 3px 12px;
+        /* The padding above would leave no room for Django's "+" and arrow
+           icons; restore the space Django reserves for them. Django pins the
+           icon to the physical right, so move it to the inline end in RTL. */
+        &.addlink, &.viewsitelink {
+            padding-inline-end: 26px;
+            [dir="rtl"] & {
+                background-position: left 7px center;
+            }
+        }
     }
 }
 
@@ -762,6 +782,13 @@ nav .module {
 }
 
 /* Filer styles */
+
+/* django-filer puts a shadow around the content area of its directory
+   listing; the theme's admin has none. The body class raises the specificity
+   above filer's own `.filebrowser #container #content` rule. */
+.djangocms-simple-admin-style.filebrowser #container #content {
+    box-shadow: none;
+}
 
 .insertlinkButton {
     width: 16px;
