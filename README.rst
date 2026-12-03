@@ -160,6 +160,16 @@ The package overrides ``admin/base_site.html``. To add project-specific CSS,
 create ``templates/admin/inc/extrastyle.html`` in your project; that template
 is included in the admin's ``extrastyle`` block.
 
+The colour palette (the ``--dca-*`` variables) is declared on
+``:root:root:root``, so that django CMS's own ``cms.admin.css`` cannot replace
+it on the pages that load it. Use the same selector to change the palette::
+
+    <style>
+      :root:root:root {
+        --dca-dark: #5b2a86;
+      }
+    </style>
+
 Contributing
 ============
 
