@@ -14,6 +14,10 @@
 {% admin_style_css as admin_style_css_path %}
 <link rel="stylesheet" href="{% static admin_style_css_path %}">
 {% block admin_style_extra %}{% include "admin/inc/extrastyle.html" %}{% endblock %}
+{% if not is_popup and is_nav_sidebar_enabled %}
+  {# After Django's deferred nav_sidebar.js, which opens the sidebar first. #}
+  <script src="{% static 'djangocms_simple_admin_style/js/nav-sidebar.js' %}" defer {% csp_nonce_attr %}></script>
+{% endif %}
 {% endblock responsive %}
 
 {% block bodyclass %}{% admin_theme_class %}{% if block.super %} {{ block.super }}{% endif %}{% endblock %}

@@ -1,0 +1,18 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% comment %}
+  Extends Django's own admin/index.html (the template loader skips this file
+  when resolving the parent). Django empties the sidebar and breadcrumb blocks
+  on the index; the application shell needs both, so the index looks like
+  every other page. This is the one part of the shell CSS cannot supply.
+{% endcomment %}
+{% block nav-breadcrumbs %}
+  <nav aria-label="{% translate 'Breadcrumbs' %}">
+    <ol class="breadcrumbs">
+      <li aria-current="page">{% translate 'Home' %}</li>
+    </ol>
+  </nav>
+{% endblock %}
+
+{% block nav-sidebar %}{% if is_nav_sidebar_enabled %}{% include "admin/nav_sidebar.html" %}{% endif %}{% endblock %}

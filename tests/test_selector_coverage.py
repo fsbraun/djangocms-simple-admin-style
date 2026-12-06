@@ -27,6 +27,11 @@ NOT_SERVER_RENDERED = {
     # Built by the admin's own JavaScript.
     ".selector": "SelectFilter2.js builds it from <select class='selectfilter'>",
     ".main.shifted": "nav sidebar toggle state, set by JS",
+    ":has(.action-select:checked)": (
+        "a ticked changelist row; the admin renders every row unticked, and "
+        "the matcher drops :checked, which would leave a selector meaning "
+        "'a changelist with (or without) row checkboxes' instead"
+    ),
     ".datetimeshortcuts": (
         "DateTimeShortcuts.js builds the today/now links and the calendar and "
         "clock icons; the admin renders only the bare date/time inputs"
@@ -34,6 +39,7 @@ NOT_SERVER_RENDERED = {
     # Injected by django CMS (toolbar, sideframe, modal, page tree).
     ".cms-admin": "django CMS admin wrapper",
     ".cms-pagetree-dropdown-menu": "django CMS page tree",
+    ".cms-pagetree-root": "django CMS page tree",
     ".cms-update-notification": "rendered by our own update-notification.js",
     ".cms-btn": "django CMS toolbar buttons",
     ".cms-action-btn": "django CMS toolbar buttons",
@@ -43,6 +49,7 @@ NOT_SERVER_RENDERED = {
     ".insertlinkButton": "django CMS text plugin",
     "#page_form_lang_tabs": "django CMS page form",
     ".parler-language-tabs": "django-parler",
+    ".language-buttons": "django-parler's changelist language column",
     ".select2-container": "django-select2 / django-autocomplete-light",
     ".filebrowser": "body class of django-filer's directory listing",
     ".accent": "object-tools variant added by django CMS",
@@ -55,15 +62,7 @@ NOT_SERVER_RENDERED = {
 }
 
 # Existing obsolete rules, kept visible until their rendering is corrected.
-KNOWN_STALE = {
-    "#changelist-filter :is(.module .fieldset-heading, .module fieldset details > summary)::before": (
-        "the filter sidebar is <search id='changelist-filter'> holding <h2> and "
-        "<details><summary> -- there is no .module ancestor and no "
-        ".fieldset-heading, on any supported Django. The rule most likely meant "
-        "`#changelist-filter details > summary::before`; fixing it changes "
-        "rendering, so it is pinned here rather than edited silently"
-    ),
-}
+KNOWN_STALE = {}
 
 
 def _excused(selector):
@@ -143,6 +142,17 @@ class SelectorCoverageTests(TestCase):
         soup = self.soups["change"]
         self.assertIsNotNone(soup.select_one("select.selectfilter"))
         self.assertIsNotNone(soup.select_one("select.selectfilterstacked"))
+
+    def test_sidebar_script_loads_with_the_sidebar(self):
+        """nav-sidebar.js is the fallback for the CSS scroll-initial-target rule."""
+        script = 'script[src$="js/nav-sidebar.js"][defer]'
+        for name, soup in self.soups.items():
+            if soup.select_one("#nav-sidebar") is not None:
+                self.assertIsNotNone(soup.select_one(script), name)
+        self.assertIsNotNone(self.soups["changelist"].select_one("#nav-sidebar"))
+        # Like Django's own nav_sidebar.js, it is left out of popups. (The login
+        # page loads both without a sidebar; each checks before doing anything.)
+        self.assertIsNone(self.soups["popup"].select_one(script))
 
     def test_sample_pages_render(self):
         """Guards the fixture itself: an empty page set would make coverage vacuous."""

@@ -5,6 +5,52 @@ Changelog
 Version 6.2.0 (unreleased)
 ==========================
 
+* Lay the admin out as an application shell, after Django Unfold, in CSS
+  alone. On desktop, with the navigation sidebar enabled, the sidebar runs
+  the full height of the page under the site name, and the breadcrumbs and
+  user tools share one top bar. Sidebar entries are rounded items instead of
+  table rows, with the "Add" link shown as an icon on hover or focus.
+  Breadcrumbs use chevrons and emphasise the current page. Popups, the
+  django CMS modal and sideframe, and screens below 1025px keep Django's
+  layout.
+
+* Draw the changelist search, date drill-down, results and paginator as one
+  card, with the paginator staying in view at the bottom of the window. The
+  actions row is hidden until a row is selected and then floats above the
+  paginator. The search result count is shown as a badge.
+
+* Open a long navigation sidebar scrolled to the current model. Browsers
+  that support ``scroll-initial-target`` do this in CSS; the others use a
+  small script, ``nav-sidebar.js``, loaded on pages that have the sidebar.
+
+* Give the admin index the same shell: a new ``admin/index.html`` restores
+  the navigation sidebar and a "Home" breadcrumb, which Django leaves out
+  there. Apps on the index and app index are cards with a tinted heading,
+  "Add" and "Change" are shown as icons, and "Recent actions" and the
+  changelist filter are bordered cards. The recent-actions column no longer
+  touches the edge of the window.
+
+* Show django-parler's language tabs as a segmented control: a tinted strip
+  with the current language raised on it. The whole tab is clickable.
+  Its changelist language column shows one badge per language, dashed for
+  languages without a translation.
+
+* Fieldset and inline headings are tinted, rounded bars instead of solid
+  primary-coloured ones. A collapsible fieldset shows a chevron at the end
+  of its bar in place of the browser's disclosure marker.
+
+* Experimental: restyle django CMS's structure board to match the admin.
+  A toolbar without items, ``StructureBoardStyleToolbar``, adds a separate
+  stylesheet, ``djangocms-simple-admin-structure.css``, to pages that show
+  the django CMS toolbar. The board is drawn as a traditional tree view:
+  placeholders are root nodes, plugins with children are folders with a
+  chevron, other plugins are documents, and lines connect each node to its
+  parent. Row buttons appear on hover, focus or selection.
+
+* The header is a light bar by default. It is coloured by the new
+  ``--dca-header-bg`` and ``--dca-on-header`` variables; set them to
+  ``var(--dca-dark)`` and ``var(--dca-on-dark)`` for the previous dark bar.
+
 * Drop the box shadow django-filer adds around the content area of its
   directory listing.
 

@@ -58,3 +58,4 @@ class CategoryAdmin(admin.ModelAdmin):
 @admin.register(Tag)
 class TagAdmin(admin.ModelAdmin):
     search_fields = ("name",)
+    actions_on_bottom = True  # a second .actions row, after the results

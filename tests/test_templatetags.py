@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
+from django.forms import MediaDefiningClass
 from django.template import Context, Template, engines
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -324,7 +325,31 @@ class StylesheetTests(SimpleTestCase):
             "djangocms_simple_admin_style/css/djangocms-simple-admin.css",
         )
         css_dir = REPO_ROOT / "djangocms_simple_admin_style" / "static" / "djangocms_simple_admin_style" / "css"
-        self.assertEqual(sorted(p.name for p in css_dir.glob("*.css")), ["djangocms-simple-admin.css"])
+        self.assertEqual(
+            sorted(p.name for p in css_dir.glob("*.css")),
+            ["djangocms-simple-admin-structure.css", "djangocms-simple-admin.css"],
+        )
+
+    def test_structure_board_toolbar_carries_a_stylesheet_that_exists(self):
+        """cms_toolbars.py imports django CMS, so it gets stub modules here."""
+        registered = []
+        toolbar_base = types.ModuleType("cms.toolbar_base")
+        toolbar_base.CMSToolbar = MediaDefiningClass("CMSToolbar", (), {})
+        toolbar_pool = types.ModuleType("cms.toolbar_pool")
+        toolbar_pool.toolbar_pool = types.SimpleNamespace(register=lambda cls: registered.append(cls) or cls)
+        stubs = {"cms.toolbar_base": toolbar_base, "cms.toolbar_pool": toolbar_pool}
+        with fake_cms("5.1.0"), patch.dict(sys.modules, stubs):
+            sys.modules.pop("djangocms_simple_admin_style.cms_toolbars", None)
+            try:
+                from djangocms_simple_admin_style.cms_toolbars import StructureBoardStyleToolbar
+            finally:
+                sys.modules.pop("djangocms_simple_admin_style.cms_toolbars", None)
+        self.assertEqual(registered, [StructureBoardStyleToolbar])
+        # Django wraps media paths in asset objects; compare the paths.
+        paths = [getattr(css, "_path", css) for css in StructureBoardStyleToolbar().media._css["all"]]
+        self.assertEqual(paths, ["djangocms_simple_admin_style/css/djangocms-simple-admin-structure.css"])
+        static_root = REPO_ROOT / "djangocms_simple_admin_style" / "static"
+        self.assertTrue((static_root / paths[0]).is_file())
 
 
 class BaseTemplateTests(TestCase):
