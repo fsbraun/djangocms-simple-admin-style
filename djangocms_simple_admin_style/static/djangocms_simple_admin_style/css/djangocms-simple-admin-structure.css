@@ -2,9 +2,9 @@
    STRUCTURE BOARD AS A TREE VIEW
 
    Draws django CMS's structure board as a traditional tree. A placeholder is
-   a root node, a plugin with children a folder that opens and closes, any
-   other plugin a document. Lines connect each node to its parent. Rows are
-   compact and unboxed; their buttons appear when a row is pointed at.
+   a root node, and a plugin with children a node that opens and closes with
+   a chevron. Lines connect each node to its parent. Rows are compact and
+   unboxed; their buttons appear when a row is pointed at.
 
    Loaded on the frontend by StructureBoardStyleToolbar (cms_toolbars.py),
    after cms.base.css. Only django CMS's own palette (--dca-*) exists there,
@@ -16,9 +16,9 @@
    rules holds for both boards, and selectors that mirror django CMS's own
    chains win by coming later.
 
-   Geometry, per level: [chevron 16px][gap 4px][icon 16px][gap 6px][label],
-   starting 4px into the row. A level is indented by 22px, which puts the
-   connector under the centre of the parent's chevron.
+   Geometry, per level: [chevron 16px][gap 4px][label], starting 4px into the
+   row. A level is indented by 22px, which puts the connector under the
+   centre of the parent's chevron.
    ============================================================================= */
 
 div.cms .cms-structure,
@@ -28,6 +28,8 @@ div.cms .cms-structure.cms-structure-condensed {
     --tree-muted: var(--dca-gray);
     --tree-hover: var(--dca-gray-lightest);
     --tree-accent: var(--dca-primary);
+    --tree-on-accent: var(--dca-white);
+    --tree-danger: var(--dca-red, red);
     --tree-line: color-mix(in srgb, var(--dca-gray-light) 65%, var(--dca-white));
     --tree-row: 32px;      /* height of a row */
     --tree-indent: 22px;   /* step per level */
@@ -35,8 +37,6 @@ div.cms .cms-structure.cms-structure-condensed {
     --tree-radius: 4px;
 
     --tree-icon-chevron: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>");
-    --tree-icon-folder: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'><path d='M1.5 1.500h6l3 3h8v12h-17z' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'/></svg>");
-    --tree-icon-document: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 18'><rect x='5' y='2' width='10' height='14' rx='1' fill='none' stroke='black' stroke-width='1.4'/></svg>");
 
     background: var(--tree-bg);
 
@@ -54,24 +54,11 @@ div.cms .cms-structure.cms-structure-condensed {
     .cms-dragbar .cms-dragbar-title {
         height: var(--tree-row);
         margin-inline-end: 72px;
-        padding-inline-start: 28px;
+        padding-inline-start: 4px;
         color: var(--tree-text);
         font-size: 14px;
         font-weight: 600;
         line-height: var(--tree-row);
-    }
-    /* Its folder. A placeholder cannot be closed, so it has no chevron. */
-    .cms-dragbar .cms-dragbar-title::before {
-        content: "";
-        position: absolute;
-        top: 50%;
-        inset-inline-start: 2px;
-        width: 20px;
-        height: 18px;
-        margin-top: -9px;
-        background: var(--tree-muted);
-        -webkit-mask: var(--tree-icon-folder) center / contain no-repeat;
-        mask: var(--tree-icon-folder) center / contain no-repeat;
     }
     /* "Expand all": a quiet link, faded in over the title in the board's own
        colour. */
@@ -121,6 +108,10 @@ div.cms .cms-structure.cms-structure-condensed {
         border-bottom: 1px solid var(--tree-line);
         pointer-events: none;
     }
+    /* A node without children has no chevron; its elbow reaches the label. */
+    .cms-draggable:not(:has(> .cms-dragitem-collapsable))::before {
+        width: 28px;
+    }
     /* The parent's line carries on past every node but the last. */
     .cms-draggable:not(:last-child)::after {
         content: "";
@@ -131,12 +122,6 @@ div.cms .cms-structure.cms-structure-condensed {
         border-inline-start: 1px solid var(--tree-line);
         pointer-events: none;
     }
-    /* A plugin being dragged is lifted out of the tree. */
-    .cms-draggable-is-dragging::before,
-    .cms-draggable-is-dragging::after {
-        display: none;
-    }
-
     /* -------------------------------------------------------------------------
        Plugins: rows
        ------------------------------------------------------------------------- */
@@ -159,13 +144,14 @@ div.cms .cms-structure.cms-structure-condensed {
     .cms-draggable .cms-dragitem-collapsable .cms-dragitem-text {
         margin-inline-end: 100px;
         padding: 3px 8px;
-        padding-inline-start: 43px;
+        padding-inline-start: 21px;
         color: var(--tree-muted);
         font-size: 13px;
     }
+    /* The plugin type is the node's name; what follows describes it. */
     .cms-draggable .cms-dragitem-text strong {
         color: var(--tree-text);
-        font-weight: 500;
+        font-weight: 700;
     }
 
     /* The chevron replaces django CMS's arrow glyph: right when closed, down
@@ -186,25 +172,6 @@ div.cms .cms-structure.cms-structure-condensed {
     }
     .cms-dragitem-expanded::before {
         transform: none;
-    }
-
-    /* The node's icon: a document, or a folder if it has children. */
-    .cms-dragitem::after {
-        content: "";
-        position: absolute;
-        top: 50%;
-        inset-inline-start: 19px;
-        width: 20px;
-        height: 18px;
-        margin-top: -9px;
-        background: var(--tree-muted);
-        -webkit-mask: var(--tree-icon-document) center / contain no-repeat;
-        mask: var(--tree-icon-document) center / contain no-repeat;
-        pointer-events: none;
-    }
-    .cms-dragitem-collapsable::after {
-        -webkit-mask-image: var(--tree-icon-folder);
-        mask-image: var(--tree-icon-folder);
     }
 
     /* Row buttons: smaller, borderless, and closer together. */
@@ -229,7 +196,7 @@ div.cms .cms-structure.cms-structure-condensed {
        States
        ------------------------------------------------------------------------- */
 
-    /* Selected: an accent bar, an accent tint, and a bold accent label. The
+    /* Selected: an accent bar, an accent tint, and an accent label. The
        plugins inside it keep the ordinary colours, as in django CMS. */
     .cms-draggable-selected > .cms-dragitem {
         border-inline-start-color: var(--tree-accent);
@@ -238,19 +205,15 @@ div.cms .cms-structure.cms-structure-condensed {
     .cms-draggable-selected .cms-dragitem,
     .cms-draggable-selected .cms-dragitem strong {
         color: var(--tree-accent);
-        font-weight: 600;
     }
-    .cms-draggable-selected > .cms-dragitem::before,
-    .cms-draggable-selected > .cms-dragitem::after {
+    .cms-draggable-selected > .cms-dragitem-collapsable::before {
         background-color: var(--tree-accent);
     }
     .cms-draggable-selected .cms-draggable .cms-dragitem {
         color: var(--tree-muted);
-        font-weight: 400;
     }
     .cms-draggable-selected .cms-draggable .cms-dragitem strong {
         color: var(--tree-text);
-        font-weight: 500;
     }
 
     /* Keyboard focus: a ring around the row. */
@@ -279,6 +242,85 @@ div.cms .cms-structure.cms-structure-condensed {
     }
     .cms-draggable.cms-slot > .cms-collapsable-container .cms-dragitem {
         border-inline-start: 3px solid transparent;
+    }
+
+    /* -------------------------------------------------------------------------
+       Drag and drop: everything in motion is --dca-primary; only a refused
+       drop is red.
+       ------------------------------------------------------------------------- */
+
+    /* The drop marker: a line, led by an arrow, where the plugin would land.
+       It sits in the level it would join, so its indent shows the depth. */
+    .cms-droppable {
+        border-radius: 1px;
+        box-shadow: 0 0 0 1px var(--tree-accent);
+    }
+    .cms-droppable::before {
+        top: -5px;
+        inset-inline-start: -3px;
+        border-top-width: 5px;
+        border-bottom-width: 5px;
+        border-inline-start: 7px solid var(--tree-accent);
+    }
+    /* django CMS adds this class to the marker when the plugin may not be
+       dropped there. */
+    .cms-droppable.cms-draggable-disallowed {
+        background: none;
+        box-shadow: 0 0 0 1px var(--tree-danger);
+        color: var(--tree-danger);
+    }
+    /* In an empty placeholder the marker fills the drop zone instead. */
+    .cms-dragarea-empty .cms-droppable {
+        inset: -1px;
+        border: 1px solid var(--tree-accent);
+        border-radius: var(--tree-radius);
+        background-color: color-mix(in srgb, var(--tree-accent) 14%, transparent);
+        box-shadow: none;
+    }
+    .cms-dragarea-empty .cms-droppable.cms-draggable-disallowed {
+        border: 1px solid var(--tree-danger);
+        background: color-mix(in srgb, var(--tree-danger) 10%, transparent);
+    }
+    .cms-draggable-allowed,
+    .cms-draggable-hover-allowed,
+    .cms-draggable-placeholder {
+        border-color: var(--tree-accent);
+        background: color-mix(in srgb, var(--tree-accent) 14%, transparent);
+        color: var(--tree-accent);
+    }
+
+    /* The plugin in hand: a solid accent chip the height of a row, lifted
+       out of the tree. django CMS fixes its width and colours it. */
+    .cms-draggable-is-dragging {
+        height: var(--tree-row) !important;
+        border-radius: var(--tree-radius);
+    }
+    .cms-draggable-is-dragging::before,
+    .cms-draggable-is-dragging::after {
+        display: none;
+    }
+    .cms-draggable-is-dragging .cms-dragitem {
+        border: 0;
+        border-radius: var(--tree-radius);
+        box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+    }
+    .cms-draggable-is-dragging .cms-dragitem .cms-dragitem-text {
+        margin-inline-end: 0;
+        padding-inline-start: 10px;
+    }
+    .cms-draggable-is-dragging .cms-dragitem .cms-dragitem-text,
+    .cms-draggable-is-dragging .cms-dragitem .cms-dragitem-text strong {
+        color: var(--tree-on-accent);
+    }
+    /* Several plugins in hand: a second chip peeks out behind the first. */
+    .cms-draggable-stack {
+        height: var(--tree-row) !important;
+        box-shadow: 4px 4px 0 0 color-mix(in srgb, var(--tree-accent) 45%, var(--tree-bg));
+    }
+    /* The flash on a plugin that was just moved, pasted or saved. */
+    .cms-dragitem-success {
+        border-color: var(--tree-accent) !important;
+        border-radius: var(--tree-radius);
     }
 
     /* -------------------------------------------------------------------------

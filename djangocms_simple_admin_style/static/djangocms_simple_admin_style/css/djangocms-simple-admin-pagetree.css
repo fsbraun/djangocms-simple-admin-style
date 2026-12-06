@@ -1,0 +1,269 @@
+/* =============================================================================
+   PAGE TREE AS A TREE VIEW
+
+   Draws django CMS's page tree like the structure board's tree view
+   (djangocms-simple-admin-structure.css): "Main Navigation" is the root, a
+   page with children opens and closes with a chevron, and lines connect each
+   page to its parent. Rows are compact and unboxed.
+
+   Loaded by admin/base.html on the page tree only, after cms.pagetree.css.
+
+   The tree is drawn by jsTree with its grid plugin: the first column holds
+   the nested list of pages, and every further column is a separate stack of
+   cells, one per visible page. Nothing but equal heights keeps a page and
+   its cells on one line, so a page (.jstree-anchor) and a cell
+   (.jstree-grid-cell-regular) must both be exactly --tree-row high, with no
+   borders or margins.
+
+   Geometry of a page: [bar 3px][chevron 20px][label]. A level is indented by
+   22px, which puts the connector under the centre of the parent's chevron.
+   ============================================================================= */
+
+.cms-pagetree-wrapper {
+    --tree-bg: var(--body-bg);
+    --tree-text: var(--dca-black);
+    --tree-muted: var(--dca-gray);
+    --tree-hover: var(--dca-gray-lightest);
+    --tree-accent: var(--dca-primary);
+    --tree-on-accent: var(--dca-white);
+    --tree-selected: var(--dca-secondary);
+    --tree-line: color-mix(in srgb, var(--dca-gray-light) 65%, var(--dca-white));
+    --tree-row: 36px;      /* height of a row; the row buttons are 36px */
+    --tree-indent: 22px;   /* step per level */
+    --tree-trunk: 9px;     /* distance from a page back to its parent's line */
+    --tree-radius: 4px;
+
+    --tree-icon-chevron: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+}
+
+.cms-pagetree-root {
+    /* -------------------------------------------------------------------------
+       "Main Navigation": the root
+       ------------------------------------------------------------------------- */
+    .cms-pagetree-section-header,
+    .cms-pagetree-container,
+    .cms-pagetree-legend {
+        border-radius: 0;
+        background: var(--tree-bg);
+    }
+    .cms-pagetree-legend {
+        padding-inline: 0;
+    }
+    .cms-pagetree-section-header {
+        padding-block: 8px;
+        padding-inline: 4px 0;
+    }
+    .cms-pagetree-section-nav {
+        inset-inline-end: 0;
+    }
+    .cms-pagetree-container {
+        padding: 0 0 12px;
+    }
+
+    /* Column headings float above their columns. */
+    .jstree-django-cms .jstree-grid-header {
+        border: 0;
+        background: none;
+    }
+
+    /* -------------------------------------------------------------------------
+       Levels and connectors
+       ------------------------------------------------------------------------- */
+    .jstree-django-cms .jstree-children,
+    .jstree-django-cms .jstree-container-ul {
+        margin-inline-start: var(--tree-indent);
+    }
+    .jstree-django-cms .jstree-node {
+        position: relative;
+    }
+    /* The elbow: down from the parent's line, then across to the page. */
+    .jstree-django-cms .jstree-node::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        inset-inline-start: calc(-1 * var(--tree-trunk));
+        z-index: 1;
+        width: 11px;
+        height: calc(var(--tree-row) / 2);
+        border-inline-start: 1px solid var(--tree-line);
+        border-bottom: 1px solid var(--tree-line);
+        pointer-events: none;
+    }
+    /* A page without children has no chevron; its elbow reaches the label. */
+    .jstree-django-cms .jstree-leaf::before {
+        width: 28px;
+    }
+    /* The parent's line carries on past every page but the last. */
+    .jstree-django-cms .jstree-node:not(.jstree-last)::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        inset-inline-start: calc(-1 * var(--tree-trunk));
+        border-inline-start: 1px solid var(--tree-line);
+        pointer-events: none;
+    }
+    /* The first page reaches up through the row of column headings to the
+       root. */
+    .jstree-django-cms .jstree-container-ul > .jstree-node:first-child::before {
+        top: -26px;
+        height: calc(var(--tree-row) / 2 + 26px);
+    }
+
+    /* -------------------------------------------------------------------------
+       Pages: rows
+       ------------------------------------------------------------------------- */
+
+    /* The chevron replaces django CMS's arrow glyph: right when closed, down
+       when open. */
+    .jstree-django-cms .jstree-ocl {
+        float: none;
+        position: absolute;
+        top: 0;
+        inset-inline-start: 3px;
+        z-index: 1;
+        width: 20px;
+        height: var(--tree-row);
+        padding: 0;
+    }
+    .jstree-django-cms .jstree-open > .jstree-ocl::before,
+    .jstree-django-cms .jstree-closed > .jstree-ocl::before {
+        content: "";
+        display: block;
+        width: 16px;
+        height: 16px;
+        margin: calc((var(--tree-row) - 16px) / 2) 2px;
+        background: var(--tree-muted);
+        -webkit-mask: var(--tree-icon-chevron) center / contain no-repeat;
+        mask: var(--tree-icon-chevron) center / contain no-repeat;
+        transition: transform 0.1s;
+    }
+    .jstree-django-cms .jstree-open > .jstree-ocl::before {
+        transform: none;
+    }
+    .jstree-django-cms .jstree-closed > .jstree-ocl::before {
+        transform: rotate(-90deg);
+    }
+    /* While children load, django CMS spins a glyph in the chevron's place. */
+    .jstree-django-cms .jstree-loading > .jstree-ocl {
+        line-height: var(--tree-row);
+        text-align: center;
+    }
+
+    /* No box, no drag-handle pattern: the whole row is still the handle.
+       django CMS sets the backgrounds with !important. */
+    .jstree-django-cms .jstree-node > .jstree-anchor {
+        height: var(--tree-row);
+        margin: 0;
+        padding-block: 0;
+        padding-inline: 22px 8px;
+        border: 0;
+        /* Room for the selection bar, so selecting does not shift the row. */
+        border-inline-start: 3px solid transparent;
+        border-start-start-radius: var(--tree-radius);
+        border-end-start-radius: var(--tree-radius);
+        background: none !important;
+        color: var(--tree-text) !important;
+        font-size: 14px;
+        line-height: var(--tree-row);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .jstree-django-cms .jstree-grid-cell-regular {
+        height: var(--tree-row);
+        margin: 0;
+        padding-block: calc((var(--tree-row) - 30px) / 2);
+        border: 0;
+        background: none;
+    }
+    .jstree-django-cms .jstree-grid-column:last-child .jstree-grid-cell-regular {
+        border-start-end-radius: var(--tree-radius);
+        border-end-end-radius: var(--tree-radius);
+    }
+
+    /* A page shared from another site: muted, as django CMS greys it. */
+    .jstree-django-cms .cms-tree-node-shared-true > .jstree-anchor {
+        color: var(--tree-muted) !important;
+        font-style: italic;
+    }
+
+    /* -------------------------------------------------------------------------
+       States. jsTree marks the page and each of its cells.
+       ------------------------------------------------------------------------- */
+    .jstree-django-cms .jstree-node > .jstree-anchor.jstree-hovered,
+    .jstree-django-cms .jstree-grid-cell-regular.jstree-hovered {
+        background-color: var(--tree-hover) !important;
+    }
+    /* Selected: an accent bar on --dca-secondary, the colour the theme uses
+       for the current item elsewhere. The label keeps the text colour. */
+    .jstree-django-cms .jstree-node > .jstree-anchor.jstree-clicked,
+    .jstree-django-cms .jstree-grid-cell-regular.jstree-clicked {
+        background-color: var(--tree-selected) !important;
+    }
+    .jstree-django-cms .jstree-node > .jstree-anchor.jstree-clicked {
+        border-inline-start-color: var(--tree-accent);
+    }
+    /* Keyboard focus: a ring around the page. */
+    .jstree-django-cms .jstree-node > .jstree-anchor:focus-visible {
+        outline: 2px solid var(--tree-accent);
+        outline-offset: -2px;
+    }
+
+    /* Row buttons: borderless, tinted when pointed at. django CMS sets
+       their colours with !important. */
+    .jstree-django-cms .jstree-grid-cell-regular .cms-btn {
+        border-color: transparent !important;
+        background-color: transparent !important;
+    }
+    .jstree-django-cms .jstree-grid-cell-regular .cms-btn:hover,
+    .jstree-django-cms .jstree-grid-cell-regular .cms-btn.cms-btn-active {
+        background-color: color-mix(in srgb, var(--tree-text) 8%, transparent) !important;
+    }
+
+    /* -------------------------------------------------------------------------
+       Drag and drop: the cell beside a page being dragged keeps the row
+       height (django CMS gives it a border and an extra pixel).
+       ------------------------------------------------------------------------- */
+    .jstree-django-cms .jstree-is-dragging + .jstree-grid-cell,
+    .jstree-django-cms .cms-page-tree-cell-shared--true + .cms-page-tree-cell-shared--false {
+        height: var(--tree-row);
+        margin: 0;
+        padding-block: calc((var(--tree-row) - 30px) / 2);
+        border: 0;
+    }
+}
+
+/* The page in hand and the drop marker live on <body>, outside the tree.
+   The page in hand is a solid accent chip the height of a row; the marker
+   is django CMS's accent line, or a frame the height of a row when the page
+   would become a child. */
+.cms-pagetree-wrapper #jstree-dnd {
+    height: var(--tree-row);
+    padding-block: 0 !important;
+    padding-inline: 12px !important;
+    border-radius: var(--tree-radius);
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.2);
+    color: var(--tree-on-accent);
+    font-size: 14px;
+    line-height: var(--tree-row);
+}
+.cms-pagetree-wrapper #jstree-marker.jstree-marker-child {
+    height: var(--tree-row);
+    margin-block: calc(var(--tree-row) / -2) 0;
+    border-width: 1px;
+    border-radius: var(--tree-radius);
+    background-color: color-mix(in srgb, var(--tree-accent) 14%, transparent);
+}
+
+/* Right-to-left: a closed page's chevron points left. */
+[dir="rtl"] .cms-pagetree-root .jstree-django-cms .jstree-closed > .jstree-ocl::before {
+    transform: rotate(90deg);
+}
+
+/* In the sideframe, cms.pagetree.css pushes the page down by 46px unless
+   djangocms-admin-style is the theme. That leaves room for a fixed bar this
+   theme does not have. */
+.djangocms-simple-admin-style.cms-admin-sideframe:not(.djangocms-admin-style) {
+    margin-block-start: 0;
+}

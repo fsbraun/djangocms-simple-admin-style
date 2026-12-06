@@ -30,9 +30,17 @@ Version 6.2.0 (unreleased)
   changelist filter are bordered cards. The recent-actions column no longer
   touches the edge of the window.
 
-* Show django-parler's language tabs as a segmented control: a tinted strip
-  with the current language raised on it. The whole tab is clickable.
-  Its changelist language column shows one badge per language, dashed for
+* Experimental: draw django CMS's page tree as a tree view, like the structure
+  board: compact, unboxed rows, a chevron on pages with children, and lines
+  connecting each page to its parent. The styles live in their own file,
+  ``djangocms-simple-admin-pagetree.css``, which ``admin/base.html`` links on
+  the page tree only.
+
+* Show the language tabs of django-parler and of django CMS's page settings
+  like the tabs of djangocms-frontend: separate pill buttons, the current
+  language filled with ``--dca-secondary``. Languages without a translation
+  are dimmed. In parler, the whole tab is clickable.
+  Parler's changelist language column shows one badge per language, dashed for
   languages without a translation.
 
 * Fieldset and inline headings are tinted, rounded bars instead of solid
@@ -43,9 +51,9 @@ Version 6.2.0 (unreleased)
   A toolbar without items, ``StructureBoardStyleToolbar``, adds a separate
   stylesheet, ``djangocms-simple-admin-structure.css``, to pages that show
   the django CMS toolbar. The board is drawn as a traditional tree view:
-  placeholders are root nodes, plugins with children are folders with a
-  chevron, other plugins are documents, and lines connect each node to its
-  parent. Row buttons appear on hover, focus or selection.
+  placeholders are root nodes, plugins with children open and close with a
+  chevron, and lines connect each node to its parent. Row buttons appear on
+  hover, focus or selection.
 
 * The header is a light bar by default. It is coloured by the new
   ``--dca-header-bg`` and ``--dca-on-header`` variables; set them to

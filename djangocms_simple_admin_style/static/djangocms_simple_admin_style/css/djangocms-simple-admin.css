@@ -989,66 +989,78 @@ select {
    LANGUAGE TABS AND PARLER STYLES
    ============================================================================= */
 
-/* Language tabs */
+/* Language tabs: django CMS's page settings and django-parler's translated
+   models. Both are drawn like the tabs of djangocms-frontend's plugin forms:
+   a row of separate pill buttons, the current one filled with --dca-secondary.
 
-#page_form_lang_tabs {
-    border-bottom: 2px solid var(--primary);
-    input[type="button"] {
-        font-weight: bold;
-        border-radius: 5px 5px 0 0;
-        border-bottom: none;
-        margin-bottom: 0;
-        padding: 5px 15px;
-        &:not(.selected):hover {
-            color: var(--body-fg);
-            background-color: var(--dca-surface);
-        }
-        &.notfilled {
-            font-weight: normal;
-        }
-        &:focus {
-            background-color: inherit;
-        }
-    }
-}
+   The two packages bring different markup -- buttons in #page_form_lang_tabs,
+   spans holding links in .parler-language-tabs -- so each rule names both.
+   The page tabs need the long selector: cms.admin.css styles them through
+   `body:not(.djangocms-admin-style) #page_form_lang_tabs input[type=button]`. */
 
-/* Parler styles: a segmented control. The strip is tinted and the current
-   language is a raised tab on it; parler draws folder tabs on a rule. */
-
+.djangocms-simple-admin-style #page_form_lang_tabs,
 .djangocms-simple-admin-style .parler-language-tabs {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    width: fit-content;
-    margin-bottom: 16px;
-    padding: 4px;
+    gap: 0.5rem;
+    margin-bottom: 14px;
+    padding: 0;
     border: 0;
-    border-radius: var(--dca-item-radius);
-    background: var(--dca-surface);
-    span {
-        display: flex;
-        align-items: center;
-        gap: 6px;
-        position: relative;
-        top: 0;
-        padding: 5px 10px;
-        border: 0;
-        border-radius: calc(var(--dca-item-radius) - 2px);
-        font-weight: 500;
-        white-space: nowrap;
-        &:hover {
-            background: color-mix(in srgb, var(--body-fg) 6%, transparent);
-        }
-        &.current {
-            background: var(--body-bg);
-            color: var(--body-fg);
-            box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
-        }
+}
+/* django CMS draws the rule under its folder tabs with an empty element. */
+#page_form_lang_tabs .lang_tabs_line {
+    display: none;
+}
+
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button,
+.djangocms-simple-admin-style .parler-language-tabs span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    position: relative;
+    top: 0;
+    height: 30px;
+    margin: 0;
+    padding: 1px 12px;
+    border: 1px solid var(--dca-gray);
+    border-radius: var(--button-radius);
+    background-color: var(--body-bg);
+    color: var(--body-fg);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: normal;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover {
+        background-color: color-mix(in srgb, var(--body-bg), var(--body-fg) 10%);
     }
+}
+/* The current language. */
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button.selected,
+.djangocms-simple-admin-style .parler-language-tabs span.current {
+    border-color: var(--dca-gray);
+    background-color: var(--dca-secondary);
+    color: var(--dca-action-text);
+    cursor: default;
+    &:hover {
+        background-color: color-mix(in srgb, var(--dca-secondary), var(--body-fg) 10%);
+    }
+}
+/* A language without a translation yet. */
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button.notfilled,
+.djangocms-simple-admin-style .parler-language-tabs span.empty {
+    opacity: 0.7;
+}
+
+/* Parler's tabs are links inside the pill, with an optional "delete
+   translation" link beside the name. */
+.djangocms-simple-admin-style .parler-language-tabs {
     a:link, a:visited {
-        color: var(--body-fg);
+        color: inherit;
     }
-    /* The whole tab is the link, not only the language name ... */
+    /* The whole pill is the link, not only the language name ... */
     a:not(.deletelink)::after {
         content: "";
         position: absolute;

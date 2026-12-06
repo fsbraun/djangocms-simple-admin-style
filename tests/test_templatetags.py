@@ -327,7 +327,11 @@ class StylesheetTests(SimpleTestCase):
         css_dir = REPO_ROOT / "djangocms_simple_admin_style" / "static" / "djangocms_simple_admin_style" / "css"
         self.assertEqual(
             sorted(p.name for p in css_dir.glob("*.css")),
-            ["djangocms-simple-admin-structure.css", "djangocms-simple-admin.css"],
+            [
+                "djangocms-simple-admin-pagetree.css",
+                "djangocms-simple-admin-structure.css",
+                "djangocms-simple-admin.css",
+            ],
         )
 
     def test_structure_board_toolbar_carries_a_stylesheet_that_exists(self):
@@ -373,6 +377,22 @@ class BaseTemplateTests(TestCase):
         self.assertEqual(len(ours), 1, hrefs)
         self.assertEqual(ours[0], len(hrefs) - 1, hrefs)
         self.assertIn("admin/css/responsive.css", hrefs[ours[0] - 1])
+
+    def test_page_tree_stylesheet_loads_on_the_page_tree_only(self):
+        """django CMS's page tree view is recognised by its `tree` context variable."""
+        from types import SimpleNamespace
+
+        from django.template.loader import render_to_string
+
+        name = "djangocms-simple-admin-pagetree.css"
+        context = {"tree": SimpleNamespace(has_items=True), "opts": SimpleNamespace(app_label="cms")}
+        html = render_to_string("admin/base.html", context)
+        hrefs = re.findall(r'<link rel="stylesheet" href="([^"]*)"', html)
+        ours = [href for href in hrefs if "djangocms-simple-admin" in href]
+        # After the theme, so it can rely on the theme's variables and order.
+        self.assertEqual([href.rsplit("/", 1)[-1] for href in ours], ["djangocms-simple-admin.css", name])
+        self.assertNotIn(name, render_to_string("admin/base.html", {"opts": context["opts"]}))
+        self.assertNotIn(name, render_to_string("admin/base.html", {"tree": context["tree"]}))
 
     def test_project_styles_load_after_the_theme(self):
         """admin/inc/extrastyle.html is the project hook; it must follow our link."""
