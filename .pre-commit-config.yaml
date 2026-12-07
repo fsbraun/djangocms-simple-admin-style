@@ -21,11 +21,11 @@ repos:
             args: [--target-version, "6.1"]
 
     - repo: https://github.com/astral-sh/ruff-pre-commit
-      rev: v0.17.3
+      rev: v0.17.6
       hooks:
           - id: ruff-format
 
     - repo: https://github.com/tox-dev/pyproject-fmt
-      rev: v2.30.3
+      rev: v2.31.4
       hooks:
       - id: pyproject-fmt
