@@ -1278,9 +1278,13 @@ body.app-auth.model-user.change-form #id_password {
             display: contents;
         }
 
-        /* Row 1: the top bar. */
+        /* Row 1: the top bar. Each part sticks on its own: #header is
+           dissolved, so there is no bar element to stick as a whole. */
         #branding, #toggle-nav-sidebar, > nav, #user-tools {
             grid-row: 1;
+            position: sticky;
+            top: 0;
+            z-index: 16;
             box-sizing: border-box;
             border-bottom: 1px solid var(--dca-border);
             background: var(--dca-header-bg);
@@ -1290,9 +1294,6 @@ body.app-auth.model-user.change-form #id_password {
            sidebar is open or not, so the toggle and breadcrumbs stay put. */
         #branding {
             grid-column: 1;
-            position: sticky;
-            top: 0;
-            z-index: 16;
             align-items: center;
             width: var(--dca-sidebar-width);
             padding-inline: 24px;
@@ -1303,7 +1304,6 @@ body.app-auth.model-user.change-form #id_password {
         }
         #toggle-nav-sidebar {
             grid-column: 2;
-            position: static;
             width: 44px;
             max-height: none;
             border-inline: 0;

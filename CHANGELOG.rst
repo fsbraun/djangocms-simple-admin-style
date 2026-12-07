@@ -8,7 +8,7 @@ Version 6.2.0 (unreleased)
 * Lay the admin out as an application shell, after Django Unfold, in CSS
   alone. On desktop, with the navigation sidebar enabled, the sidebar runs
   the full height of the page under the site name, and the breadcrumbs and
-  user tools share one top bar. Sidebar entries are rounded items instead of
+  user tools share one top bar, which stays in view while the page scrolls. Sidebar entries are rounded items instead of
   table rows, with the "Add" link shown as an icon on hover or focus.
   Breadcrumbs use chevrons and emphasise the current page. Popups, the
   django CMS modal and sideframe, and screens below 1025px keep Django's
