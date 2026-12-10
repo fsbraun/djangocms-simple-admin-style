@@ -85,6 +85,8 @@ def render_all(client, widget, user):
         "changelist_page2": client.get(changelist, {"p": 2}),
         "changelist_search": client.get(changelist, {"q": "Widget 1"}),
         "changelist_filtered": client.get(changelist, {"is_active__exact": 1}),
+        # Actions above and below the results (TagAdmin.actions_on_bottom).
+        "changelist_actions_twice": client.get(reverse("admin:testapp_tag_changelist")),
         "add": client.get(reverse("admin:testapp_widget_add")),
         "change": client.get(reverse("admin:testapp_widget_change", args=[widget.pk])),
         "delete": client.get(reverse("admin:testapp_widget_delete", args=[widget.pk])),

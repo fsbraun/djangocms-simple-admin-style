@@ -177,5 +177,7 @@ class StylesheetSanityTests(SimpleTestCase):
         self.assertTrue(STYLESHEETS, "no stylesheets found in the static css directory")
         for stylesheet in STYLESHEETS:
             rules = flatten(stylesheet.read_text())
-            self.assertGreater(len(rules), 100, stylesheet.name)
+            # The admin stylesheet has hundreds of rules, the structure board
+            # one a few dozen; far fewer means the file did not parse.
+            self.assertGreater(len(rules), 20, stylesheet.name)
             self.assertTrue(all(r.selector.strip() for r in rules), stylesheet.name)

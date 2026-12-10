@@ -17,6 +17,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser, User
+from django.forms import MediaDefiningClass
 from django.template import Context, Template, engines
 from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
@@ -324,7 +325,35 @@ class StylesheetTests(SimpleTestCase):
             "djangocms_simple_admin_style/css/djangocms-simple-admin.css",
         )
         css_dir = REPO_ROOT / "djangocms_simple_admin_style" / "static" / "djangocms_simple_admin_style" / "css"
-        self.assertEqual(sorted(p.name for p in css_dir.glob("*.css")), ["djangocms-simple-admin.css"])
+        self.assertEqual(
+            sorted(p.name for p in css_dir.glob("*.css")),
+            [
+                "djangocms-simple-admin-pagetree.css",
+                "djangocms-simple-admin-structure.css",
+                "djangocms-simple-admin.css",
+            ],
+        )
+
+    def test_structure_board_toolbar_carries_a_stylesheet_that_exists(self):
+        """cms_toolbars.py imports django CMS, so it gets stub modules here."""
+        registered = []
+        toolbar_base = types.ModuleType("cms.toolbar_base")
+        toolbar_base.CMSToolbar = MediaDefiningClass("CMSToolbar", (), {})
+        toolbar_pool = types.ModuleType("cms.toolbar_pool")
+        toolbar_pool.toolbar_pool = types.SimpleNamespace(register=lambda cls: registered.append(cls) or cls)
+        stubs = {"cms.toolbar_base": toolbar_base, "cms.toolbar_pool": toolbar_pool}
+        with fake_cms("5.1.0"), patch.dict(sys.modules, stubs):
+            sys.modules.pop("djangocms_simple_admin_style.cms_toolbars", None)
+            try:
+                from djangocms_simple_admin_style.cms_toolbars import StructureBoardStyleToolbar
+            finally:
+                sys.modules.pop("djangocms_simple_admin_style.cms_toolbars", None)
+        self.assertEqual(registered, [StructureBoardStyleToolbar])
+        # Django wraps media paths in asset objects; compare the paths.
+        paths = [getattr(css, "_path", css) for css in StructureBoardStyleToolbar().media._css["all"]]
+        self.assertEqual(paths, ["djangocms_simple_admin_style/css/djangocms-simple-admin-structure.css"])
+        static_root = REPO_ROOT / "djangocms_simple_admin_style" / "static"
+        self.assertTrue((static_root / paths[0]).is_file())
 
 
 class BaseTemplateTests(TestCase):
@@ -348,6 +377,22 @@ class BaseTemplateTests(TestCase):
         self.assertEqual(len(ours), 1, hrefs)
         self.assertEqual(ours[0], len(hrefs) - 1, hrefs)
         self.assertIn("admin/css/responsive.css", hrefs[ours[0] - 1])
+
+    def test_page_tree_stylesheet_loads_on_the_page_tree_only(self):
+        """django CMS's page tree view is recognised by its `tree` context variable."""
+        from types import SimpleNamespace
+
+        from django.template.loader import render_to_string
+
+        name = "djangocms-simple-admin-pagetree.css"
+        context = {"tree": SimpleNamespace(has_items=True), "opts": SimpleNamespace(app_label="cms")}
+        html = render_to_string("admin/base.html", context)
+        hrefs = re.findall(r'<link rel="stylesheet" href="([^"]*)"', html)
+        ours = [href for href in hrefs if "djangocms-simple-admin" in href]
+        # After the theme, so it can rely on the theme's variables and order.
+        self.assertEqual([href.rsplit("/", 1)[-1] for href in ours], ["djangocms-simple-admin.css", name])
+        self.assertNotIn(name, render_to_string("admin/base.html", {"opts": context["opts"]}))
+        self.assertNotIn(name, render_to_string("admin/base.html", {"tree": context["tree"]}))
 
     def test_project_styles_load_after_the_theme(self):
         """admin/inc/extrastyle.html is the project hook; it must follow our link."""

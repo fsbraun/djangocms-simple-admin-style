@@ -51,7 +51,7 @@ Why use it?
   behaviour intact.
 * **Compatible:** this release series provides a stylesheet for Django 6.2.
 * **Compact:** one readable stylesheet, served as written with no build step,
-  about 8 kB gzipped.
+  about 12 kB gzipped.
 * **Accessible:** a visible keyboard focus ring on every control, and a print
   layout that leaves out navigation and form controls.
 * **Tested:** CI renders real admin pages and checks that CSS rules still match
@@ -185,6 +185,16 @@ theme, and use the semantic aliases in your own rules: ``--dca-bg``,
 ``--dca-text``, ``--dca-muted``, ``--dca-surface``, ``--dca-border``,
 ``--dca-on-primary``, ``--dca-on-dark``, and ``--dca-on-danger``. The keyboard
 focus ring uses ``--dca-focus-ring``.
+
+The header is a light bar. ``--dca-header-bg`` and ``--dca-on-header`` colour
+it; this restores a dark one::
+
+    <style>
+      :root, body {
+        --dca-header-bg: var(--dca-dark);
+        --dca-on-header: var(--dca-on-dark);
+      }
+    </style>
 
 Contributing
 ============

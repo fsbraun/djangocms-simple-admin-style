@@ -17,9 +17,20 @@
     --dca-surface: var(--dca-gray-lightest); /* raised or tinted panels */
     --dca-border: var(--dca-gray-lighter);
     --dca-on-primary: var(--dca-white);      /* text on --dca-primary */
-    --dca-on-dark: #fff;                     /* text on --dca-dark (the header), which does not flip */
+    --dca-on-dark: #fff;                     /* text on --dca-dark, which does not flip */
+    /* The header is a light bar. For the dark one, set --dca-header-bg to
+       var(--dca-dark) and --dca-on-header to var(--dca-on-dark). */
+    --dca-header-bg: var(--dca-bg);
+    --dca-on-header: var(--dca-text);
     --dca-on-danger: #fff;                   /* text on --dca-red */
     --dca-focus-ring: var(--dca-primary);
+    --dca-item-radius: calc(var(--dca-border-radius) / 2); /* nav items, cards */
+    --dca-shell-header: 64px;                /* height of the top bar */
+    --dca-sidebar-width: 275px;              /* Django's own sidebar width */
+
+    /* Icons painted with `mask`, so they take the colour of their element. */
+    --dca-icon-chevron: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M6 3.5 10.5 8 6 12.5' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+    --dca-icon-panel: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path fill-rule='evenodd' d='M4.5 3A2.5 2.5 0 0 0 2 5.500v9A2.500 2.500 0 0 0 4.500 17h11a2.500 2.500 0 0 0 2.500-2.500v-9A2.500 2.500 0 0 0 15.500 3zm3.500 1.500h7.500a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H8zm-1.500 0v11h-2a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1z'/></svg>");
 
     --button-radius: var(--dca-btn-radius);
     --cards-border-radius: var(--dca-border-radius);
@@ -33,7 +44,7 @@
     --body-bg: var(--dca-bg);
 
     --header-color: #f7f7f7;
-    --header-branding-color: var(--dca-on-dark);
+    --header-branding-color: var(--dca-on-header);
     --header-bg: var(--dca-secondary);
     --header-link-color: var(--dca-black);
 
@@ -199,9 +210,17 @@ a.addlink {
 
 /* Admin header */
 #header {
-    background: var(--dca-dark);
+    background: var(--dca-header-bg);
+    border-bottom: 1px solid var(--dca-border);
+    color: color-mix(in srgb, var(--dca-on-header) 65%, var(--dca-header-bg));
     a:link, a:visited, #logout-form button {
-        color: var(--dca-on-dark);
+        color: var(--dca-on-header);
+    }
+    #user-tools a, #logout-form button {
+        border-bottom-color: color-mix(in srgb, var(--dca-on-header) 30%, transparent);
+    }
+    #site-name {
+        font-weight: 600;
     }
     #site-name a:link, #site-name a:visited {
         font-size: 1.2rem;
@@ -213,22 +232,66 @@ a.addlink {
 ol.breadcrumbs {
     list-style: none;
     margin: 0;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--body-bg);
+    border-bottom: 1px solid var(--dca-border);
+    li {
+        display: flex;
+        align-items: center;
+        /* Django writes a "›" here; draw a chevron in its place. The empty
+           alternative text keeps it out of the accessibility tree. */
+        &:not([aria-current="page"])::after {
+            content: "" / "";
+            width: 1rem;
+            height: 1rem;
+            margin-inline: 4px;
+            background: var(--dca-gray-light);
+            -webkit-mask: var(--dca-icon-chevron) center / contain no-repeat;
+            mask: var(--dca-icon-chevron) center / contain no-repeat;
+            [dir="rtl"] & {
+                transform: scaleX(-1);
+            }
+        }
+        &[aria-current="page"] {
+            color: var(--body-fg);
+            font-weight: 600;
+        }
+    }
+    a:link, a:visited {
+        color: var(--dca-muted);
+    }
+    a:hover, a:focus {
+        color: var(--dca-primary);
+    }
+}
+/* Django underlines every link outside the header and sidebar with an
+   id-weight selector. In a breadcrumb trail position already says "link";
+   underline on hover and focus only. */
+#container ol.breadcrumbs a:not(:hover):not(:focus) {
+    text-decoration: none;
 }
 
 /* Full width dashboard. Desktop only: below 1025px Django stacks the "recent
-   actions" column under the app list and lets #content span the page. */
+   actions" column under the app list and lets #content span the page.
+   380px: the 300px column, plus #content's own 40px padding on either side,
+   which its content-box width does not include. */
 @media (min-width: 1025px) {
     .dashboard #content {
-        width: calc(100% - 340px);
+        width: calc(100% - 380px);
     }
 }
 
-/* Changelists */
+/* Side panels: the dashboard's recent actions and the changelist filter are
+   cards beside the main one. */
 
 #content-related, #changelist-filter {
-    background: var(--dca-secondary);
+    box-sizing: border-box;
+    border: 1px solid var(--dca-border);
+    border-radius: var(--dca-item-radius);
+    background: var(--body-bg);
     color: var(--body-fg);
-    border-radius: var(--cards-border-radius);
     details > summary {
         border-radius: 0;
         padding-block: 5px;
@@ -248,6 +311,12 @@ a.jstree-anchor {
     }
 }
 
+/* The page tree root is a .module, so its "Main Navigation" heading would
+   take the module heading background and sit as a block on the section bar. */
+.module.cms-pagetree-root h2 {
+    background: none;
+}
+
 /* Pagetree dropdowns */
 .cms-pagetree-dropdown-menu li {
     a:link, a:visited {
@@ -260,41 +329,181 @@ a.jstree-anchor {
     background: var(--body-bg);
     color: var(--body-fg);
 }
-.module .fieldset-heading, .module fieldset details > summary {
-    background: var(--dca-primary);
-    color: var(--dca-on-primary);
-    border-radius: 5px;
-    #changelist-filter &::before {
-        color: var(--dca-on-primary);
+/* Fieldset and inline headings: a tinted, rounded bar. */
+.module .fieldset-heading, fieldset .inline-heading, .module.collapse details > summary {
+    margin-bottom: 12px;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: var(--dca-item-radius);
+    background: var(--dca-surface);
+    color: var(--body-fg);
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+}
+/* `.module.collapse` outweighs Django's own `.collapse summary` bar.
+   A collapsible one is the bar itself: the browser's marker gives way to a
+   chevron at the far end, pointing down when closed and up when open. */
+.module.collapse details > summary {
+    display: flex;
+    align-items: center;
+    list-style: none;
+    &::-webkit-details-marker {
+        display: none;
+    }
+    &::after {
+        content: "";
+        width: 1rem;
+        height: 1rem;
+        margin-inline-start: auto;
+        background: currentColor;
+        -webkit-mask: var(--dca-icon-chevron) center / contain no-repeat;
+        mask: var(--dca-icon-chevron) center / contain no-repeat;
+        transform: rotate(-90deg);
+        transition: transform 0.15s;
+    }
+    &:hover {
+        background: color-mix(in srgb, var(--dca-surface), var(--body-fg) 5%);
+    }
+    /* Django already strips the heading inside of its own bar. */
+    .fieldset-heading, .inline-heading {
+        font-size: inherit;
+        font-weight: inherit;
+    }
+}
+.module.collapse details:not([open]) > summary {
+    margin-bottom: 0;
+    &::after {
+        transform: rotate(90deg);
     }
 }
 
-.module > h2:not(.fieldset-heading) {
+.module > h2:not(.fieldset-heading):not(.inline-heading) {
     padding-inline-start: 0;
     border-style: none;
 }
 
-/* Navigation bar left */
+/* Navigation bar left: a list of items, not a table of rows. Each app is a
+   plain heading; each model a rounded item that highlights as a whole. */
 #nav-sidebar {
-    & .module caption {
-        background: var(--primary);
+    box-sizing: border-box;
+    padding: 12px;
+    border-inline-end-color: var(--dca-border);
+
+    #nav-filter {
+        margin: 0 0 12px;
+        padding: 8px 12px;
+        padding-inline-start: 34px;
+        border-radius: var(--dca-item-radius);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23999' stroke-width='1.5' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='4.5'/%3E%3Cpath d='m10.500 10.500 3 3'/%3E%3C/svg%3E");
+        background-position: 10px center;
+        background-size: 16px;
+        background-repeat: no-repeat;
+        [dir="rtl"] & {
+            background-position-x: calc(100% - 10px);
+        }
+        /* Django turns the field red when nothing matches; leave that be. */
+        &:not(.no-results) {
+            background-color: var(--body-bg);
+        }
     }
 
-    & .section:link,
-    & .section:visited,
-    & .current-app .section:link,
-    & .current-app .section:visited {
-        color: var(--dca-on-primary);
+    .module {
+        display: none;
+        margin-bottom: 12px;
+        &:has(tr:not([style*="display: none"])) {
+            display: block;
+        }
     }
-
-    a {
+    table {
+        /* Separate borders: cells only take a border-radius in this model. */
+        border-collapse: separate;
+        border-spacing: 0 2px;
+    }
+    .module caption {
+        padding-block: 6px;
+        background: none;
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+    .section:link,
+    .section:visited,
+    .current-app .section:link,
+    .current-app .section:visited {
         color: var(--body-fg);
     }
-    .module{
-        display: none;
-        &:has(tr:not([style*="display: none"])) {
-            display: unset;
+
+    tr, .current-model {
+        background: none;
+    }
+    th, td {
+        border-bottom: 0;
+        vertical-align: middle;
+    }
+    th {
+        position: relative;
+        padding-block: 9px;
+        font-weight: 400;
+        border-start-start-radius: var(--dca-item-radius);
+        border-end-start-radius: var(--dca-item-radius);
+        a {
+            color: var(--body-fg);
+            text-decoration: none;
+            /* The whole item is the link, not only its text. */
+            &::after {
+                content: "";
+                position: absolute;
+                inset: 0;
+            }
         }
+    }
+    td {
+        padding: 0 6px;
+        border-start-end-radius: var(--dca-item-radius);
+        border-end-end-radius: var(--dca-item-radius);
+    }
+    tr:hover > *,
+    tr:focus-within > * {
+        background: var(--dca-surface);
+    }
+    .current-model > * {
+        background: var(--selected-row);
+    }
+    .current-model th a {
+        font-weight: 600;
+        color: var(--dca-primary);
+    }
+    /* Open a long sidebar scrolled to the current model. Browsers without
+       scroll-initial-target get the same from js/nav-sidebar.js. */
+    .current-model th {
+        scroll-initial-target: nearest;
+    }
+
+    /* "Add" shrinks to its icon ... */
+    td .addlink {
+        display: block;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        overflow: hidden;
+        background-position: center;
+        border-radius: var(--dca-item-radius);
+        font-size: 0;
+    }
+}
+/* Headings and items share one inline padding. `[dir]`, which Django always
+   sets on <html>, lifts this to the weight of Django's right-to-left rule. */
+[dir] #nav-sidebar .module :is(th, caption) {
+    padding-inline: 12px;
+}
+/* ... and, where a pointer can hover, waits for the item to be pointed at or
+   focused. Touch screens always show it. */
+@media (hover: hover) {
+    #nav-sidebar tr:not(:hover):not(:focus-within) .addlink {
+        opacity: 0;
     }
 }
 
@@ -367,10 +576,10 @@ textarea:focus-visible,
     outline: 2px solid var(--dca-focus-ring);
     outline-offset: 2px;
 }
-/* The header is --dca-dark in both colour schemes; ring in its text colour. */
+/* The header can be given its own background; ring in its text colour. */
 #header a:focus-visible,
 #header button:focus-visible {
-    outline-color: var(--dca-on-dark);
+    outline-color: var(--dca-on-header);
 }
 
 /* =============================================================================
@@ -416,9 +625,6 @@ form {
         &:hover {
             background: var(--button-hover-bg);
         }
-    }
-    .collapse summary .fieldset-heading, .collapse summary .inline-heading {
-        margin-inline-start: 0.4em;
     }
     .description {
         padding-inline-start: 0;
@@ -737,12 +943,6 @@ select {
     }
 }
 
-@media (min-width: 768px) {
-    .main.shifted > #nav-sidebar + .content {
-        max-width: calc(100% - 299px);
-    }
-}
-
 /* =============================================================================
    IMPROVED ADMIN SIDEBAR SEARCH
    ============================================================================= */
@@ -785,68 +985,139 @@ select {
     }
 }
 
-/* Tables */
-nav .module {
-    & tr {
-        height: 2.3rem;
-    }
-
-    & th, & td {
-        border-bottom: 1px solid var(--dca-border);
-    }
-
-    & th {
-        font-weight: 400;
-        vertical-align: middle;  /* just the sidebar */
-    }
-    & h2, & caption {
-        font-weight: 600;
-    }
-}
-
 /* =============================================================================
    LANGUAGE TABS AND PARLER STYLES
    ============================================================================= */
 
-/* Language tabs */
+/* Language tabs: django CMS's page settings and django-parler's translated
+   models. Both are drawn like the tabs of djangocms-frontend's plugin forms:
+   a row of separate pill buttons, the current one filled with --dca-secondary.
 
-#page_form_lang_tabs {
-    border-bottom: 2px solid var(--primary);
-    input[type="button"] {
-        font-weight: bold;
-        border-radius: 5px 5px 0 0;
-        border-bottom: none;
-        margin-bottom: 0;
-        padding: 5px 15px;
-        &:not(.selected):hover {
-            color: var(--body-fg);
-            background-color: var(--dca-surface);
-        }
-        &.notfilled {
-            font-weight: normal;
-        }
-        &:focus {
-            background-color: inherit;
-        }
-    }
-}
+   The two packages bring different markup -- buttons in #page_form_lang_tabs,
+   spans holding links in .parler-language-tabs -- so each rule names both.
+   The page tabs need the long selector: cms.admin.css styles them through
+   `body:not(.djangocms-admin-style) #page_form_lang_tabs input[type=button]`. */
 
-/* Parler styles */
-
+.djangocms-simple-admin-style #page_form_lang_tabs,
 .djangocms-simple-admin-style .parler-language-tabs {
-    border-bottom-color: var(--primary);
-    a:link, a:visited {
-        color: var(--body-fg);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-bottom: 14px;
+    padding: 0;
+    border: 0;
+}
+/* django CMS draws the rule under its folder tabs with an empty element. */
+#page_form_lang_tabs .lang_tabs_line {
+    display: none;
+}
+
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button,
+.djangocms-simple-admin-style .parler-language-tabs span {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
+    position: relative;
+    top: 0;
+    height: 30px;
+    margin: 0;
+    padding: 1px 12px;
+    border: 1px solid var(--dca-gray);
+    border-radius: var(--button-radius);
+    background-color: var(--body-bg);
+    color: var(--body-fg);
+    font-size: 0.875rem;
+    font-weight: 400;
+    line-height: normal;
+    white-space: nowrap;
+    cursor: pointer;
+    &:hover {
+        background-color: color-mix(in srgb, var(--body-bg), var(--body-fg) 10%);
     }
-    span.available,
-    span.current,
-    span.empty {
-        border-radius: 5px 5px 0 0;
+}
+/* The current language. */
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button.selected,
+.djangocms-simple-admin-style .parler-language-tabs span.current {
+    border-color: var(--dca-gray);
+    background-color: var(--dca-secondary);
+    color: var(--dca-action-text);
+    cursor: default;
+    &:hover {
+        background-color: color-mix(in srgb, var(--dca-secondary), var(--body-fg) 10%);
+    }
+}
+/* A language without a translation yet. */
+.djangocms-simple-admin-style #page_form_lang_tabs input[type="button"].language_button.notfilled,
+.djangocms-simple-admin-style .parler-language-tabs span.empty {
+    opacity: 0.7;
+}
+
+/* Parler's tabs are links inside the pill, with an optional "delete
+   translation" link beside the name. */
+.djangocms-simple-admin-style .parler-language-tabs {
+    a:link, a:visited {
+        color: inherit;
+    }
+    /* The whole pill is the link, not only the language name ... */
+    a:not(.deletelink)::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+    }
+    /* ... except for "delete translation", which stays on top of it. Parler
+       offsets the icon out of the tab; keep it inside. */
+    a.deletelink {
+        position: relative;
+        inset: auto;
+        z-index: 1;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        background-position: center;
+        overflow: hidden;
+    }
+}
+/* Django underlines content links with an id-weight selector; a tab says
+   "link" by its shape. */
+#container .parler-language-tabs a:not(:hover):not(:focus) {
+    text-decoration: none;
+}
+
+/* Parler's language column in the changelist: one small badge per language.
+   A translated language is a solid badge, an untranslated one (shown by
+   all_languages_column) a dashed outline. #changelist outweighs both parler's
+   colours and Django's underline for content links. */
+#changelist .language-buttons {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    font-size: 0.75rem;
+    a.lang-code {
+        padding: 1px 8px;
+        border: 1px solid var(--dca-border);
+        border-radius: 999px;
+        background: var(--body-bg);
+        color: var(--body-fg);
+        font-weight: 500;
+        line-height: 1.5;
+        text-decoration: none;
+        &.untranslated {
+            border-style: dashed;
+            background: none;
+            color: var(--dca-muted);
+            font-weight: 400;
+        }
+        &:hover, &:focus {
+            border-color: var(--dca-primary);
+            border-style: solid;
+            color: var(--dca-primary);
+        }
     }
 }
 
-#page_form_lang_tabs input[type="button"].language_button.selected,
-.djangocms-simple-admin-style .parler-language-tabs span.current {
+#page_form_lang_tabs input[type="button"].language_button.selected {
     color: var(--dca-on-primary);
     background-color: var(--primary);
     border-color: var(--primary);
@@ -942,8 +1213,8 @@ a.related-widget-wrapper-link > img {
 }
 
 .theme-toggle svg.theme-icon-when-auto, .theme-toggle svg.theme-icon-when-dark, .theme-toggle svg.theme-icon-when-light {
-    fill: var(--dca-on-dark);
-    color: var(--dca-dark);
+    fill: var(--dca-on-header);
+    color: var(--dca-header-bg);
 }
 
 /* Update message */
@@ -970,6 +1241,352 @@ body.app-auth.model-user.change-form #id_password {
 @media (max-width: 767px) {
     .aligned label:after {
         max-height: unset;
+    }
+}
+
+/* =============================================================================
+   APPLICATION SHELL
+
+   On desktop, with the navigation sidebar enabled, the page becomes a grid:
+
+       branding | toggle | breadcrumbs | user tools
+       sidebar  | (extra header content, if any)
+       sidebar  | content
+       sidebar  | footer
+
+   Django nests the branding and user tools in #header, and the sidebar and
+   content in .main. `display: contents` dissolves those two wrappers so their
+   children can be placed on the grid; the markup is untouched. Popups and the
+   django CMS modal and sideframe keep Django's layout, as do narrower screens.
+   ============================================================================= */
+
+@media (min-width: 1025px) {
+    /* Pages without the sidebar (it can be disabled) get a bar of the same height. */
+    #header {
+        box-sizing: border-box;
+        min-height: var(--dca-shell-header);
+    }
+
+    body:not(.popup, .cms-admin-modal, .cms-admin-sideframe) #container:has(> .main > #nav-sidebar) {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        grid-template-rows: var(--dca-shell-header) auto 1fr auto;
+        height: auto;
+        min-height: 100%;
+
+        > #header, > .main {
+            display: contents;
+        }
+
+        /* Row 1: the top bar. Each part sticks on its own: #header is
+           dissolved, so there is no bar element to stick as a whole. */
+        #branding, #toggle-nav-sidebar, > nav, #user-tools {
+            grid-row: 1;
+            position: sticky;
+            top: 0;
+            z-index: 16;
+            box-sizing: border-box;
+            border-bottom: 1px solid var(--dca-border);
+            background: var(--dca-header-bg);
+            color: color-mix(in srgb, var(--dca-on-header) 65%, var(--dca-header-bg));
+        }
+        /* The branding keeps the sidebar's width and its border whether the
+           sidebar is open or not, so the toggle and breadcrumbs stay put. */
+        #branding {
+            grid-column: 1;
+            align-items: center;
+            width: var(--dca-sidebar-width);
+            padding-inline: 24px;
+            border-inline-end: 1px solid var(--dca-border);
+        }
+        #site-name {
+            margin: 0;
+        }
+        #toggle-nav-sidebar {
+            grid-column: 2;
+            width: 44px;
+            max-height: none;
+            border-inline: 0;
+            &:hover, &:focus {
+                background: var(--dca-header-bg);
+                color: var(--dca-on-header);
+            }
+            &::before {
+                content: "";
+                width: 20px;
+                height: 20px;
+                background: currentColor;
+                -webkit-mask: var(--dca-icon-panel) center / contain no-repeat;
+                mask: var(--dca-icon-panel) center / contain no-repeat;
+            }
+            [dir="rtl"] &::before {
+                transform: scaleX(-1);
+            }
+        }
+        > nav {
+            grid-column: 3;
+            display: flex;
+            align-items: center;
+            min-width: 0;
+        }
+        ol.breadcrumbs {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: inherit;
+            li[aria-current="page"], a:hover, a:focus {
+                color: var(--dca-on-header);
+            }
+            a:link, a:visited {
+                color: inherit;
+            }
+            li::after {
+                background: currentColor;
+            }
+        }
+        #user-tools {
+            grid-column: 4;
+            /* Inline content, so "Welcome, admin." keeps its own spacing. */
+            line-height: calc(var(--dca-shell-header) - 1px);
+            margin: 0;
+            padding-inline: 16px 24px;
+            white-space: nowrap;
+        }
+        /* Row 2: whatever else a project put into the header (nav-global). */
+        #header > :not(#branding, #user-tools) {
+            grid-column: 2 / -1;
+            grid-row: 2;
+        }
+
+        /* The sidebar runs from under the branding to the end of the page. */
+        #nav-sidebar {
+            grid-column: 1;
+            grid-row: 2 / -1;
+            top: var(--dca-shell-header);
+            inset-inline: auto;  /* Django parks it off-screen with left/right */
+            width: var(--dca-sidebar-width);
+            height: calc(100vh - var(--dca-shell-header));
+            max-height: none;
+            margin: 0;
+            border-top: 0;
+        }
+        /* Closed, it gives up its column instead of sliding out of view. */
+        .main:not(.shifted) > #nav-sidebar {
+            display: none;
+        }
+        .main > .content {
+            grid-column: 2 / -1;
+            grid-row: 3;
+            min-width: 0;
+            max-width: none;
+        }
+        #footer {
+            grid-column: 2 / -1;
+            grid-row: 4;
+        }
+        /* With the sidebar closed, only the branding is left in its column;
+           everything below the top bar starts at the edge of the page. */
+        &:not(:has(> .main.shifted)) :is(.main > .content, #footer, #header > :not(#branding, #user-tools)) {
+            grid-column: 1 / -1;
+        }
+    }
+}
+
+/* =============================================================================
+   DASHBOARD
+
+   The index and the per-app index: each app is a tinted heading over a card
+   of its models, with "Add" and "Change" reduced to their icons.
+   ============================================================================= */
+
+#content-main.app-list {
+    .module {
+        margin-bottom: 24px;
+    }
+    table {
+        width: 100%;
+        /* Separate borders: a table only takes a border-radius in this model. */
+        border-collapse: separate;
+        border-spacing: 0;
+        border: 1px solid var(--dca-border);
+        border-radius: var(--dca-item-radius);
+        overflow: hidden;
+    }
+    caption {
+        margin-bottom: 12px;
+        padding: 10px 12px;
+        border-radius: var(--dca-item-radius);
+        background: var(--dca-surface);
+        font-size: 0.875rem;
+        font-weight: 600;
+        letter-spacing: 0;
+        text-transform: none;
+        a.section:link, a.section:visited {
+            background: none;
+        }
+    }
+    tr {
+        background: none;
+        &:hover {
+            background: var(--dca-surface);
+        }
+    }
+    th, td {
+        border-bottom: 1px solid var(--dca-border);
+        vertical-align: middle;
+    }
+    tr:last-child > * {
+        border-bottom: 0;
+    }
+    th {
+        padding: 12px;
+        font-weight: 400;
+        a {
+            color: var(--body-fg);
+        }
+    }
+    td {
+        padding: 0;
+        a {
+            width: 40px;
+            height: 22px;
+            padding: 0;
+            overflow: hidden;
+            border-inline-start: 1px solid var(--dca-border);
+            background-position: center;
+            font-size: 0;
+        }
+    }
+}
+
+/* =============================================================================
+   CHANGELIST
+
+   Search, date drill-down, results and paginator form one card. The paginator
+   stays in view at the bottom of the window, and the actions appear as a
+   floating bar once something is selected.
+   ============================================================================= */
+
+#changelist {
+    /* The unnamed <div> beside the filter holds everything but the filter.
+       `clip`, not `hidden`: a scroll container would stop the sticky footer. */
+    .changelist-form-container > div {
+        border: 1px solid var(--dca-border);
+        border-radius: var(--dca-item-radius);
+        overflow: clip;
+    }
+
+    #toolbar {
+        margin: 0;
+        padding: 12px;
+        border: 0;
+        border-bottom: 1px solid var(--dca-border);
+        background: var(--dca-surface);
+    }
+    #changelist-search > div {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        max-width: none;
+    }
+    #changelist-search label {
+        display: flex;
+    }
+    #toolbar form #searchbar {
+        flex: 1 1 8rem;
+        box-sizing: border-box;
+        width: auto;
+        max-width: 24rem;
+        height: auto;
+        margin: 0;
+        padding: 6px 10px;
+        border-radius: var(--dca-item-radius);
+    }
+    #toolbar form input[type="submit"] {
+        padding: 6px 12px;
+        border-radius: var(--button-radius);
+        box-shadow: none;
+    }
+    /* "3 results (12 total)": a badge at the far end of the search row. */
+    #changelist-search .quiet {
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
+        margin-inline-start: auto;
+        padding: 3px 12px;
+        border: 1px solid var(--dca-border);
+        border-radius: 999px;
+        background: var(--body-bg);
+    }
+
+    .toplinks {
+        padding: 8px 12px;
+    }
+
+    table thead th {
+        border-top: 0;
+    }
+
+    .changelist-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        padding: 10px 12px;
+        border-bottom: 0;
+        border-top-color: var(--dca-border);
+        background: color-mix(in srgb, var(--body-bg) 85%, transparent);
+        backdrop-filter: blur(6px);
+        .paginator {
+            background: none;
+        }
+    }
+    .paginator a:not(.showall) {
+        min-width: 1.5rem;
+        box-sizing: border-box;
+        border-radius: var(--button-radius);
+        text-align: center;
+        &:not([aria-current="page"]):hover {
+            background: var(--dca-surface);
+        }
+    }
+}
+
+/* Actions. Written as "hide unless selected" so that a browser without :has()
+   drops the rule and keeps Django's always-visible row. */
+#changelist-form:not(:has(.action-select:checked)) .actions {
+    display: none;
+}
+/* With actions above and below the results, one floating bar is enough. */
+#changelist-form .actions ~ .actions {
+    display: none;
+}
+#changelist-form:has(.action-select:checked) .actions {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 64px;
+    z-index: 30;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    box-sizing: border-box;
+    width: fit-content;
+    max-width: calc(100vw - 32px);
+    margin: 0 auto;
+    padding: 8px 16px;
+    border: 1px solid var(--dca-border);
+    border-radius: var(--dca-border-radius);
+    background: var(--body-bg);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0;
+    }
+    .button {
+        margin: 0;
     }
 }
 
